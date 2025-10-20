@@ -77,7 +77,7 @@
             cursor: pointer;
         }
         button:hover {
-            background-color:white;
+            background-color:blue;
         }
         .input-area {
             margin: 15px 0;
@@ -93,7 +93,7 @@
         }
         .message {
             margin: 10px 0;
-            color: white;
+            color: purple;
             text-align: center;
             background-color: #FFFFCC;
             padding: 10px;
@@ -218,60 +218,20 @@
         
         // 创建19个账户输入框
         function createAccountInputBoxes() {
-            const container = document.createElement('div');
-            container.className = 'account-input-container';
-            
-            for (let i = 0; i < 19; i++) {
-                const inputBox = document.createElement('input');
-                inputBox.type = 'text';
-                inputBox.className = 'account-digit';
-                inputBox.maxLength = 1;
-                inputBox.id = 'digit' + i;
-                
-                // 添加输入事件监听器
-                inputBox.addEventListener('input', function(e) {
-                    if (e.target.value.length === 1 && i < 18) {
-                        document.getElementById('digit' + (i + 1)).focus();
-                    }
-                });
-                
-                // 添加键盘事件监听器
-                inputBox.addEventListener('keydown', function(e) {
-                    if (e.key === 'Backspace' && e.target.value === '' && i > 0) {
-                        document.getElementById('digit' + (i - 1)).focus();
-                    }
-                });
-                
-                container.appendChild(inputBox);
-            }
-            
-            // 插入到inputArea中
-            inputArea.innerHTML = '';
-            inputArea.appendChild(container);
+            // 不再创建19个独立的输入框，而是使用统一的输入框
+            // 这里留空，但保留函数以避免破坏其他代码
         }
         
         // 更新账户输入框
         function updateAccountInputBoxes() {
-            for (let i = 0; i < 19; i++) {
-                const digitBox = document.getElementById('digit' + i);
-                if (digitBox) {
-                    digitBox.value = i < currentInput.length ? currentInput[i] : '';
-                }
-            }
+            // 直接使用统一的输入框，不再需要更新独立的输入框
+            userInput.value = currentInput;
         }
         
         // 更新密码输入显示
         function updatePasswordInput() {
-            // 显示为*号，只显示最后一个字符
-            let maskedValue = '';
-            for (let i = 0; i < currentInput.length; i++) {
-                if (i === currentInput.length - 1 && currentInput.length > 0) {
-                    maskedValue += currentInput[i];
-                } else {
-                    maskedValue += '*';
-                }
-            }
-            userInput.value = maskedValue;
+            // 直接显示密码，不进行掩盖
+            userInput.value = currentInput;
         }
         
         // 更新屏幕显示
@@ -286,7 +246,7 @@
             switch(currentState) {
                 case 'main':
                     screenContent.innerHTML = `                    欢迎使用简易ATM
-                        版本号: v1.1.0
+                        版本号: v1.4.0
 --------------------------------------
                     请选择您需要的服务:
                     1. 插入银行卡(登录)
@@ -305,9 +265,8 @@
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
-                    userInput.placeholder = '请输入账号';
-                    // 创建19个输入框
-                    createAccountInputBoxes();
+                    userInput.placeholder = '请输入19位账号';
+                    userInput.type = 'text';
                     break;
                 case 'login_password':
                     screenContent.innerHTML = `                      密码输入
@@ -319,7 +278,7 @@
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入密码';
-                    userInput.type = 'password';
+                    userInput.type = 'text';
                     break;
                 case 'reset_confirm':
                     screenContent.innerHTML = `                    警告: 确认重置
@@ -366,13 +325,13 @@
                 case 'transfer_account':
                     screenContent.innerHTML = `                      转账功能
 --------------------------------------
-请输入目标账户(19位数字，可含空格或短横线)
+请输入目标账户(19位数字)
 输入0取消:
 --------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
-                    userInput.placeholder = '请输入目标账户';
+                    userInput.placeholder = '请输入19位目标账户';
                     break;
                 case 'transfer_confirm':
                     screenContent.innerHTML = `                    确认目标账户
@@ -382,7 +341,7 @@
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
-                    userInput.placeholder = '请再次输入目标账户';
+                    userInput.placeholder = '请再次输入19位目标账户';
                     break;
                 case 'transfer_amount':
                     screenContent.innerHTML = `                      转账金额
@@ -405,6 +364,7 @@
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入新密码';
+                    userInput.type = 'text';
                     break;
                 case 'confirm_password':
                     screenContent.innerHTML = `                      确认密码
@@ -415,6 +375,7 @@
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请再次输入新密码';
+                    userInput.type = 'text';
                     break;
                 case 'exit':
                     screenContent.innerHTML = `                    确认退出
@@ -474,7 +435,7 @@
                     currentInput += num;
                     updateAccountInputBoxes();
                 }
-            } else if (currentState === 'login_password') {
+            } else if (currentState === 'login_password' || currentState === 'change_password' || currentState === 'confirm_password') {
                 // 处理密码输入
                 if (currentInput.length < 6) {
                     currentInput += num;
@@ -491,7 +452,7 @@
             currentInput = '';
             if (currentState === 'login_account') {
                 updateAccountInputBoxes();
-            } else if (currentState === 'login_password') {
+            } else if (currentState === 'login_password' || currentState === 'change_password' || currentState === 'confirm_password') {
                 updatePasswordInput();
             } else {
                 userInput.value = '';
@@ -503,7 +464,7 @@
             currentInput = currentInput.slice(0, -1);
             if (currentState === 'login_account') {
                 updateAccountInputBoxes();
-            } else if (currentState === 'login_password') {
+            } else if (currentState === 'login_password' || currentState === 'change_password' || currentState === 'confirm_password') {
                 updatePasswordInput();
             } else {
                 userInput.value = currentInput;
@@ -518,7 +479,7 @@
                 // 重置账户输入框
                 currentInput = '';
                 updateAccountInputBoxes();
-            } else if (currentState === 'login_password') {
+            } else if (currentState === 'login_password' || currentState === 'change_password' || currentState === 'confirm_password') {
                 input = currentInput;
                 // 重置密码输入
                 currentInput = '';
@@ -561,11 +522,21 @@
                 case 'login_password':
                     // 模拟验证密码
                     if(/^\d{6}$/.test(input)) {
-                        // 模拟密码验证
-                        if (input === '123456') {
-                            userData.password = input;
-                            // 模拟登录成功，获取用户数据
+                        // 根据账户号码验证对应密码
+                        let isValidPassword = false;
+                        if (userData.account === '1111111111111111111' && input === '123456') {
+                            isValidPassword = true;
                             userData.name = 'Tom';
+                        } else if (userData.account === '2222222222222222222' && input === '654321') {
+                            isValidPassword = true;
+                            userData.name = 'Jerry';
+                        } else if (userData.account === '3333333333333333333' && input === '123456') {
+                            isValidPassword = true;
+                            userData.name = 'Bob';
+                        }
+                        
+                        if (isValidPassword) {
+                            userData.password = input;
                             userData.balance = 10000;
                             userData.dailyLeft = 5000;
                             currentState = 'main_menu';
@@ -670,9 +641,20 @@
                         return;
                     }
                     
-                    // 执行转账
+                    // 执行转账 - 扣除当前用户余额
                     userData.balance -= transferAmount;
-                    showMessage(`转账完成! 新余额: ${userData.balance} 元`);
+                    
+                    // 增加目标账户余额（模拟）
+                    let targetUserName = '未知用户';
+                    if (transferData.account1 === '1111111111111111111') {
+                        targetUserName = 'Tom';
+                    } else if (transferData.account1 === '2222222222222222222') {
+                        targetUserName = 'Jerry';
+                    } else if (transferData.account1 === '3333333333333333333') {
+                        targetUserName = 'Bob';
+                    }
+                    
+                    showMessage(`转账完成! 已向${targetUserName}转账${transferAmount}元，您的新余额: ${userData.balance} 元`);
                     setTimeout(() => {
                         currentState = 'main_menu';
                     }, 3000);
@@ -756,17 +738,22 @@
         
         // 返回上一级
         function goBack() {
+            // 根据当前状态返回到上一个界面
             switch(currentState) {
                 case 'login_account':
+                    // 从账户登录界面返回到初始界面
                     currentState = 'main';
                     break;
                 case 'login_password':
+                    // 从密码输入界面返回到账户登录界面
                     currentState = 'login_account';
                     break;
                 case 'reset_confirm':
+                    // 从重置确认界面返回到初始界面
                     currentState = 'main';
                     break;
                 case 'main_menu':
+                    // 从主菜单返回到初始界面
                     currentState = 'main';
                     userData = {};
                     break;
@@ -774,15 +761,19 @@
                 case 'withdraw':
                 case 'transfer_account':
                 case 'change_password':
+                    // 从各功能界面返回到主菜单
                     currentState = 'main_menu';
                     break;
                 case 'transfer_confirm':
+                    // 从转账确认界面返回到转账账户输入界面
                     currentState = 'transfer_account';
                     break;
                 case 'transfer_amount':
+                    // 从转账金额界面返回到转账确认界面
                     currentState = 'transfer_confirm';
                     break;
                 case 'confirm_password':
+                    // 从密码确认界面返回到修改密码界面
                     currentState = 'change_password';
                     break;
             }

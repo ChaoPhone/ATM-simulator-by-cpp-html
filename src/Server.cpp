@@ -292,29 +292,6 @@ std::string Server::getCurrentUserName() {
     return currentUser.name;  // 返回用户名（可能为空）  
 }
 
-// 保存用户数据到文件
-void Server::saveUserData() {
-    ifstream fin(DATA_PATH);
-    ofstream fout(DATA_PATH + ".tmp");
-    if (!fin.is_open() || !fout.is_open()) return;  // 打开失败直接返回  
-
-    string idx, acc, name, id, psw, lockedStr;  // idx：序号
-    long long bal, daily;
-    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily >> lockedStr) { // 读取并跳过序号列  
-        if (normalizeAccountStr(acc) == account) {
-            fout << idx << " " << acc << " " << currentUser.name << " " << currentUser.idCard 
-                 << " " << currentUser.psw << " " << currentUser.balance 
-                 << " " << currentUser.dailyLeft << " " << (currentUser.isLocked ? "1" : "0") << endl;  // 写当前账号（保留序号）  
-        } else {
-            fout << idx << " " << acc << " " << name << " " << id << " " << psw << " " << bal << " " << daily << " " << lockedStr << endl;  // 保留其他账号  
-        }
-    }
-    fin.close();
-    fout.close();
-    remove(DATA_PATH.c_str());  // 删除原文件  
-    rename((DATA_PATH + ".tmp").c_str(), DATA_PATH.c_str());  // 替换数据文件  
-}
-
 // 实现resetAllAccounts：覆盖userinfo.txt为初始账户数据
 bool Server::resetAllAccounts() {
     // 1. 定义初始账户数据（严格匹配readme.pdf的userinfo.txt格式：索引 账号 姓名 身份证 密码 余额 单日剩余额）

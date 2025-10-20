@@ -28,6 +28,7 @@ private:
 
     bool loadUserData();
     void saveUserData();
+    void saveUserDataAfterPassword();
     bool isNumber(const std::string& s);
 
 public:
