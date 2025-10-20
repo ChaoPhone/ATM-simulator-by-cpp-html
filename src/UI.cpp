@@ -1,430 +1,459 @@
 #include "UI.hpp"
 #include <iostream>
 #include <algorithm>
+#include <cstdlib>
+#include <fstream>
 using namespace std;
 
-// 清屏（符合命令行界面要求，readme.pdf 第1点）
+// 清屏函数
 static void clearScreen() {
     cout << "\033[2J\033[H";
 }
 
-// 读取输入（符合 test.pdf 第1-2点“输入处理逻辑”）
+// 打开浏览器界面
+void UI::openBrowserInterface() {
+    // 根据操作系统打开浏览器
+#if defined(_WIN32) || defined(_WIN64)
+    system("start \"\" \"data\\atm_ui.html\"");
+#elif defined(__APPLE__)
+    system("open data/atm_ui.html");
+#else
+    system("xdg-open data/atm_ui.html &");
+#endif
+}
+
+// 获取用户输入
 string UI::getCommand() {
     string line;
     getline(cin, line);
     return line;
 }
 
-// 初始化界面（放大 UI，符合任务书.pdf“界面友好”要求）
+// 初始界面
 void UI::appInit() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                      WELCOME TO SIMPLE ATM                    \n";
-    cout << "                          VERSION: v0.3.0                     \n";
-    cout << "==============================================================\n";
-    cout << "                      Please select an option:                 \n";
-    cout << "                      1. Insert Bank Card (Login)              \n";
-    cout << "                      2. Reset All Accounts to Initial State   \n";
-    cout << "                      3. Exit ATM                              \n";
-    cout << "==============================================================\n";
+    cout << "                    欢迎使用简易ATM\n";
+    cout << "                        版本号: v1.1.0\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "                    请选择您需要的服务:\n";
+    cout << "                    1. 插入银行卡(登录)\n";
+    cout << "                    2. 重置所有账户\n";
+    cout << "                    3. 退出ATM\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "                输入选项数字并按回车键\n";
 }
 
-// 初始化菜单（符合新增重置功能要求，readme.pdf 第5点）
+// 初始菜单
 void UI::printInitMenu() {
-    cout << "Enter your choice (1-3): ";
+    cout << "请输入选项 (1-3): ";
 }
 
-// 账号输入（符合 test.pdf 第2-3点“账号输入格式提示”）
+// 账户输入
 void UI::inputAccount() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                        ACCOUNT INPUT                          \n";
-    cout << "==============================================================\n";
-    cout << "Rules: Account must be 19 digits (spaces/dashes allowed)       \n";
-    cout << "Enter account number (enter 0 to return to main option):      \n";
-    cout << "==============================================================\n";
-    cout << "Account: ";
+    cout << "                      账户登录\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "规则: 账户必须为19位数字(可包含空格或短横线)\n";
+    cout << "请输入您的账户号码(输入0返回主菜单):\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "账户: ";
 }
 
-// 账号错误提示（符合 test.pdf 第2点“账号不存在提示”）
+// 账户错误信息
 void UI::errorAccount() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Account not found or invalid format! Please try again.\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to continue...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "账户未找到或格式错误! 请重试。\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键继续...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 密码输入（符合 test.pdf 第4点“密码输入提示”）
+// 密码输入
 void UI::inputPassword() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                        PASSWORD INPUT                         \n";
-    cout << "==============================================================\n";
-    cout << "Rules: Password must be 6 digits                              \n";
-    cout << "Enter password (enter 0 to return to account input):          \n";
-    cout << "==============================================================\n";
-    cout << "Password: ";
+    cout << "                      密码输入\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "规则: 密码必须为6位数字\n";
+    cout << "请输入您的账户密码(输入0返回账户输入):\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "密码: ";
 }
 
-// 密码错误提示（符合 test.pdf 第4点“密码错误3次锁定”）
+// 密码错误信息
 void UI::errorPassword(int timesLeft) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
     if (timesLeft > 0) {
-        cout << "Wrong password! You have " << timesLeft << " attempt(s) left.\n";
+        cout << "密码错误! 您还有 " << timesLeft << " 次尝试机会。\n";
     } else {
-        cout << "Wrong password! Your account is locked. Contact support.\n";
+        cout << "密码错误! 您的账户已被锁定，请联系客服。\n";
     }
-    cout << "==============================================================\n";
-    cout << "Press any key to continue...\n";
-    cout << "Press Enter to continue...";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键继续...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 主菜单（符合 test.pdf 第5点“主菜单选项”）
+// 主菜单
 void UI::printMainMenu() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          MAIN MENU                            \n";
-    cout << "==============================================================\n";
-    cout << "                      1. View My Balance                      \n";
-    cout << "                      2. Withdraw Cash                        \n";
-    cout << "                      3. Transfer Funds                       \n";
-    cout << "                      4. Change Password                      \n";
-    cout << "                      5. Exit ATM                             \n";
-    cout << "==============================================================\n";
-    cout << "Note: Enter 0 to logout and return to initial option          \n";
-    cout << "==============================================================\n";
-    cout << "Enter your choice (1-5): ";
+    cout << "                      主菜单\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "                    1. 查询余额\n";
+    cout << "                    2. 取款\n";
+    cout << "                    3. 转账\n";
+    cout << "                    4. 修改密码\n";
+    cout << "                    5. 退出ATM\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "注意: 输入 0 可登出并返回初始选项\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "请输入选项 (1-5): ";
 }
 
-// 命令错误提示（符合 test.pdf 第5点“无效命令提示”）
+// 命令错误信息
 void UI::commandError() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Invalid command! Please enter a number between 1 and 5.\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to continue...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "无效命令! 请输入 1 到 5 之间的数字。\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键继续...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 余额查询（需传递“余额”“单日剩余额”，符合 readme.pdf 第4点“余额显示”）
+// 余额查询
 void UI::showBalance(long long balance, long long dailyLeft) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ACCOUNT BALANCE                      \n";
-    cout << "==============================================================\n";
-    cout << "Your current balance: " << balance << " Yuan\n";
-    cout << "Daily remaining withdraw limit: " << dailyLeft << " Yuan\n"; // 使用参数传递的数据
-    cout << "==============================================================\n";
-    cout << "Press any key to return to main menu...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      账户余额\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "您的当前账户余额: " << balance << " 元\n";
+    cout << "当日剩余可取金额: " << dailyLeft << " 元\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回主菜单...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 取款界面（需传递“单笔限额”“单日剩余额”，符合 readme.pdf 第5点“取款限制”）
+// 取款界面
 void UI::withdrawCash(long long singleLimit, long long dailyLeft) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          WITHDRAW CASH                        \n";
-    cout << "==============================================================\n";
-    cout << "Rules:                                                        \n";
-    cout << "  - Single limit: " << singleLimit << " Yuan\n"; // 使用参数传递的单笔限额
-    cout << "  - Daily remaining: " << dailyLeft << " Yuan\n"; // 使用参数传递的单日剩余额
-    cout << "  - Amount must be a multiple of 100                          \n";
-    cout << "Enter amount (enter 0 to return to main menu):                \n";
-    cout << "==============================================================\n";
-    cout << "Amount: ";
+    cout << "                      现金取款\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "取款规则:\n";
+    cout << "  - 单笔限额: " << singleLimit << " 元\n";
+    cout << "  - 当日剩余: " << dailyLeft << " 元\n";
+    cout << "  - 金额必须为100的倍数\n";
+    cout << "请输入取款金额(输入0返回主菜单):\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "金额: ";
 }
 
-// 取款成功（需传递新余额，符合 test.pdf 第7点“取款成功提示”）
+// 取款成功
 void UI::withdrawSucceeded(long long newBalance) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          SUCCESS MESSAGE                      \n";
-    cout << "==============================================================\n";
-    cout << "Withdrawal succeeded! Please take your cash.\n";
-    cout << "New balance: " << newBalance << " Yuan\n"; // 使用参数传递的新余额
-    cout << "==============================================================\n";
-    cout << "Press any key to return to main menu...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      成功信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "取款成功! 请取走现金。\n";
+    cout << "新余额: " << newBalance << " 元\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回主菜单...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 余额不足（需传递当前余额，符合 test.pdf 第7点“余额不足提示”）
+// 余额不足
 void UI::insufficientBalance(long long currentBalance) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Insufficient balance! Please try a smaller amount.\n";
-    cout << "Current balance: " << currentBalance << " Yuan\n"; // 使用参数传递的余额
-    cout << "==============================================================\n";
-    cout << "Press any key to return to main menu...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "余额不足! 请尝试较小金额。\n";
+    cout << "当前余额: " << currentBalance << " 元\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回主菜单...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 金额非100倍数（符合 readme.pdf 第5点“取款倍数限制”）
+// 金额不支持
 void UI::amountNotSupported() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Invalid amount! Amount must be a multiple of 100.\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to try again...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "无效金额! 金额必须为100的倍数。\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键重试...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 单日限额不足（需传递剩余额度，符合 test.pdf 第7点“单日限额提示”）
+// 超出日限额
 void UI::amountDailyLimited(long long remain) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Daily limit exceeded! Remaining daily withdrawable: " << remain << " Yuan\n"; // 使用参数
-    cout << "==============================================================\n";
-    cout << "Press any key to return to main menu...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "超出日限额! 剩余可取: " << remain << " 元\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回主菜单...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 单笔限额不足（需传递单笔限额，符合 test.pdf 第7点“单笔限额提示”）
+// 超出单次限额
 void UI::singleTimeAmountLimited(long long limit) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Single-transaction limit exceeded! Max per transaction: " << limit << " Yuan\n"; // 使用参数
-    cout << "==============================================================\n";
-    cout << "Press any key to try again...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "超出单次限额! 单次最大金额: " << limit << " 元\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键重试...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 转账初始化（符合 test.pdf 第8点“转账账号输入”）
+// 转账初始化
 void UI::transferInit() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          TRANSFER FUNDS                       \n";
-    cout << "==============================================================\n";
-    cout << "Enter destination account (19 digits, spaces/dashes allowed)  \n";
-    cout << "Enter 0 to cancel and return to main menu:                    \n";
-    cout << "==============================================================\n";
-    cout << "Destination Account: ";
+    cout << "                      转账功能\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "请输入目标账户(19位数字，可含空格或短横线)\n";
+    cout << "输入0取消并返回主菜单:\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "目标账户: ";
 }
 
-// 转账确认（符合 test.pdf 第8点“两次输入账号”）
+// 转账确认
 void UI::transferConfirm() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          CONFIRM DESTINATION                  \n";
-    cout << "==============================================================\n";
-    cout << "Please re-enter destination account to confirm:               \n";
-    cout << "==============================================================\n";
-    cout << "Confirm Account: ";
+    cout << "                    确认目标账户\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "请再次输入目标账户以确认:\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "确认账户: ";
 }
 
-// 转账金额（需传递当前余额，符合 readme.pdf 第6点“转账金额限制”）
+// 转账金额
 void UI::transferAmount(long long currentBalance) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          TRANSFER AMOUNT                      \n";
-    cout << "==============================================================\n";
-    cout << "Your current balance: " << currentBalance << " Yuan\n"; // 使用参数传递的余额
-    cout << "Enter transfer amount (must be positive, enter 0 to cancel):  \n";
-    cout << "==============================================================\n";
-    cout << "Amount: ";
+    cout << "                      转账金额\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "您的当前余额: " << currentBalance << " 元\n";
+    cout << "请输入转账金额(必须为正数，输入0取消):\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "金额: ";
 }
 
-// 转账成功（需传递新余额，符合 test.pdf 第8点“转账成功提示”）
+// 转账成功
 void UI::transferSucceeded(long long newBalance) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          SUCCESS MESSAGE                      \n";
-    cout << "==============================================================\n";
-    cout << "Transfer completed successfully!\n";
-    cout << "New balance: " << newBalance << " Yuan\n"; // 使用参数传递的新余额
-    cout << "==============================================================\n";
-    cout << "Press any key to return to main menu...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      成功信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "转账完成!\n";
+    cout << "新余额: " << newBalance << " 元\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回主菜单...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 转账账号错误（符合 test.pdf 第8点“账号错误提示”）
+// 转账账户错误
 void UI::transferAccountError() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Destination account error or mismatch! Please check.\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to return to main menu...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "目标账户错误或不匹配! 请检查。\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回主菜单...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 转账金额错误（需传递当前余额，符合 test.pdf 第8点“金额错误提示”）
+// 转账金额错误
 void UI::transferAmountError(long long currentBalance) {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Invalid transfer amount or insufficient balance!\n";
-    cout << "Current balance: " << currentBalance << " Yuan\n"; // 使用参数传递的余额
-    cout << "==============================================================\n";
-    cout << "Press any key to return to main menu...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "转账金额错误或余额不足!\n";
+    cout << "当前余额: " << currentBalance << " 元\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回主菜单...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 改密初始化（符合 test.pdf 第9点“改密输入提示”）
+// 修改密码初始化
 void UI::changePSWInit() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          CHANGE PASSWORD                      \n";
-    cout << "==============================================================\n";
-    cout << "Rule: New password must be 6 digits                           \n";
-    cout << "Enter new password (enter 0 to cancel):                       \n";
-    cout << "==============================================================\n";
-    cout << "New Password: ";
+    cout << "                      修改密码\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "规则: 新密码必须为6位数字\n";
+    cout << "请输入新密码(输入0取消):\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "新密码: ";
 }
 
-// 密码确认（符合 test.pdf 第9点“两次输入密码”）
+// 密码确认
 void UI::PSWConfirm() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          CONFIRM PASSWORD                     \n";
-    cout << "==============================================================\n";
-    cout << "Re-enter new password to confirm:                            \n";
-    cout << "==============================================================\n";
-    cout << "Confirm Password: ";
+    cout << "                      确认密码\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "请再次输入新密码以确认:\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "确认密码: ";
 }
 
-// 改密成功（符合 test.pdf 第9点“改密成功提示”）
+// 密码修改成功
 void UI::pswChangeSucceeded() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          SUCCESS MESSAGE                      \n";
-    cout << "==============================================================\n";
-    cout << "Password changed successfully!\n";
-    cout << "Please use new password to login next time.\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to return to main menu...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      成功信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "密码修改成功!\n";
+    cout << "请下次使用新密码登录。\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回主菜单...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 两次密码不一致（符合 test.pdf 第9点“密码不一致提示”）
+// 密码二次输入错误
 void UI::passwordSecondError() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Passwords do not match! Please try again.\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to try again...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "密码不匹配! 请重试。\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键重试...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 密码格式错误（符合 test.pdf 第9点“密码格式提示”）
+// 密码长度限制
 void UI::passwordLengthLimited() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Invalid password! Password must be 6 digits.\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to try again...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "无效密码! 密码必须为6位数字。\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键重试...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 输入错误（符合 test.pdf 第2点“无效输入提示”）
+// 输入错误
 void UI::inputError() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Invalid input! Please enter numbers only.\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to continue...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "无效输入! 请输入数字。\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键继续...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 退出界面（符合 readme.pdf 第8点“退出提示”）
+// 退出界面
 void UI::exitATM() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                        THANK YOU FOR USING                    \n";
-    cout << "                          ACCOUNT QUITTED                     \n";
-    cout << "==============================================================\n";
-    cout << "Press any key to close...\n";
-    cout << "Press Enter to continue...";
+    cout << "                    感谢您的使用\n";
+    cout << "                      账户已退出\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键关闭...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 通用信息提示（符合任务书.pdf“界面友好”要求）
+// 通用信息显示
 void UI::info(const string &s) {
-    cout << "==============================================================\n";
+    cout << "------------------------------------------------------------\n";
     cout << s << "\n";
-    cout << "==============================================================\n";
+    cout << "------------------------------------------------------------\n";
 }
 
-// 重置确认（符合新增重置功能，readme.pdf 第5点“数据重置”）
+// 重置确认
 void UI::resetConfirm() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                      WARNING: RESET CONFIRM                   \n";
-    cout << "==============================================================\n";
-    cout << "This operation will reset ALL accounts to initial state!      \n";
-    cout << "All changes (balance, password) will be overwritten.          \n";
-    cout << "Enter 'YES' to confirm, others to cancel:                     \n";
-    cout << "==============================================================\n";
-    cout << "Your choice: ";
+    cout << "                    警告: 确认重置\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "此操作将重置所有账户到初始状态!\n";
+    cout << "所有更改(余额、密码)将被覆盖。\n";
+    cout << "输入\"YES\"确认重置，其他任意键取消:\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "您的选择: ";
 }
 
-// 重置成功（符合新增重置功能，readme.pdf 第5点“数据重置”）
+// 重置成功
 void UI::resetSucceeded() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          SUCCESS MESSAGE                      \n";
-    cout << "==============================================================\n";
-    cout << "All accounts have been reset to initial state!\n";
-    cout << "Initial accounts:                                             \n";
-    cout << "  1. 1111111111111111111 (Tom) - PWD:123456, BAL:10000\n";
-    cout << "  2. 2222222222222222222 (Jerry) - PWD:654321, BAL:10000\n";
-    cout << "  3. 3333333333333333333 (Bob) - PWD:123456, BAL:10000\n";
-    cout << "==============================================================\n";
-    cout << "Press any key to return to initial option...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      成功信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "所有账户已重置为初始状态!\n";
+    cout << "初始账户:\n";
+    cout << "  1. 1111111111111111111 (Tom) - 密码:123456, 余额:10000\n";
+    cout << "  2. 2222222222222222222 (Jerry) - 密码:654321, 余额:10000\n";
+    cout << "  3. 3333333333333333333 (Bob) - 密码:123456, 余额:10000\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回初始选项...\n";
+    cout << "按回车键继续...";
     cin.get();
 }
 
-// 重置失败（符合新增重置功能，readme.pdf 第5点“数据重置”）
+// 重置失败
 void UI::resetFailed() {
     clearScreen();
-    cout << "==============================================================\n";
-    cout << "                          ERROR MESSAGE                        \n";
-    cout << "==============================================================\n";
-    cout << "Failed to reset accounts! Please check data file permission.\n";
-    cout << "Data file path: ./data/userinfo.txt                           \n";
-    cout << "==============================================================\n";
-    cout << "Press any key to return to initial option...\n";
-    cout << "Press Enter to continue...";
+    cout << "                      错误信息\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "重置账户失败! 请检查数据文件权限。\n";
+    cout << "数据文件路径: ./data/userinfo.txt\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "按任意键返回初始选项...\n";
+    cout << "按回车键继续...";
     cin.get();
+}
+
+// 运行ATM主循环
+void UI::runATM() {
+    // 这个方法将在Web版本中被JavaScript替代
+}
+
+// 显示主菜单
+void UI::showMainMenu(const string& userName) {
+    // 这个方法将在Web版本中被JavaScript替代
+}
+
+// 处理登录流程
+bool UI::processLogin() {
+    // 这个方法将在Web版本中被JavaScript替代
+    return false;
+}
+
+// 处理重置流程
+void UI::processReset() {
+    // 这个方法将在Web版本中被JavaScript替代
+}
+
+// 显示余额
+void UI::showBalanceScreen(long long balance, long long dailyLeft) {
+    // 这个方法将在Web版本中被JavaScript替代
+}
+
+// 处理取款流程
+bool UI::processWithdraw() {
+    // 这个方法将在Web版本中被JavaScript替代
+    return false;
+}
+
+// 处理转账流程
+bool UI::processTransfer() {
+    // 这个方法将在Web版本中被JavaScript替代
+    return false;
+}
+
+// 处理改密流程
+bool UI::processChangePassword() {
+    // 这个方法将在Web版本中被JavaScript替代
+    return false;
 }

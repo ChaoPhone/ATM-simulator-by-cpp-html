@@ -1,9 +1,10 @@
 #include <iostream>
 #include "ATM.hpp"
+#include "UI.hpp"
 
-// 程序入口：创建 ATM 实例并运行
+// 程序入口：直接在浏览器中打开ATM界面
 int main() {
-    ATM atm;  // 创建 ATM 对象  
-    atm.run();  // 启动 ATM 主循环  
+    UI ui;  // 创建 UI 对象
+    ui.openBrowserInterface();  // 直接打开浏览器界面
     return 0;
 }

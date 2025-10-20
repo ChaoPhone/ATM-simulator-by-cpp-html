@@ -5,24 +5,28 @@
 #include "Server.hpp"
 using namespace std;
 
-// 主循环（符合 test.pdf 第1点“程序启动流程”）
+// 主循环
 void ATM::run() {
     while (true) {
         ui.appInit();
         ui.printInitMenu();
         command = ui.getCommand();
         
-        // 处理初始化菜单（登录/重置/退出）
-        if (command == "1") {
-            // 登录流程（符合 test.pdf 第3-4点“账号密码验证”）
+        // 处理初始化菜单
+        if (command == "web") {
+            // 打开网页版界面
+            ui.openBrowserInterface();
+            continue;
+        } else if (command == "1") {
+            // 登录流程
             while (true) {
                 ui.inputAccount();
                 command = ui.getCommand();
                 if (command == "0") break; // 返回初始化菜单
                 
-                // ATM 获取 Server 账号格式校验结果（无 UI 直接调用 Server）
+                // ATM 获取 Server 账号格式校验结果
                 if (!server.isAccountFormatValidInput(command)) {
-                    ui.info("Invalid account format, please try again.");
+                    ui.info("账号格式错误，请重试。");
                     continue;
                 }
                 server.setAccount(command);
@@ -30,7 +34,7 @@ void ATM::run() {
                 // ATM 获取 Server 账号存在性结果
                 if (server.readCommand(command) && server.checkAccount()) {
                     bool loginSuccess = false;
-                    // 密码验证（符合 test.pdf 第4点“3次错误锁定”）
+                    // 密码验证
                     while (server.getPasswordTimesLeft() > 0) {
                         ui.inputPassword();
                         command = ui.getCommand();
@@ -64,7 +68,7 @@ void ATM::run() {
                 }
             }
         } else if (command == "2") {
-            // 重置流程（符合新增功能要求）
+            // 重置流程
             ui.resetConfirm();
             command = ui.getCommand();
             if (command == "YES") {
@@ -75,8 +79,8 @@ void ATM::run() {
                     ui.resetFailed();
                 }
             } else {
-                ui.info("Reset operation cancelled.");
-                system("read -n 1 -s -p \"Press any key to continue...\"");
+                ui.info("重置操作已取消。");
+                system("read -n 1 -s -p \"按任意键继续...\"");
             }
         } else if (command == "3") {
             exitATM(); // 退出程序
@@ -86,20 +90,20 @@ void ATM::run() {
     }
 }
 
-// 主菜单（符合 test.pdf 第5点“主菜单功能选择”）
+// 主菜单
 void ATM::mainMenu() {
     while (true) {
         try {
             // ATM 获取 Server 当前用户名，传递给 UI
             string userName = server.getCurrentUserName();
             if (!userName.empty()) {
-                ui.info("Welcome " + userName + "!");
+                ui.info("欢迎您 " + userName + "!");
             }
             ui.printMainMenu();
             command = ui.getCommand();
             
             if (command == "0") {
-                ui.info("Logged out. Returning to initial option.");
+                ui.info("已登出。返回初始选项。");
                 return; // 返回初始化菜单
             }
             
@@ -118,25 +122,25 @@ void ATM::mainMenu() {
                 ui.inputError();
             }
         } catch (...) {
-            ui.info("Unknown error occurred.");
+            ui.info("发生未知错误。");
             return;
         }
     }
 }
 
-// 余额查询（ATM 传递 Server 数据给 UI，符合 readme.pdf 第4点）
+// 余额查询
 void ATM::balance() {
-    // ATM 从 Server 获取“余额”和“单日剩余额”
+    // ATM 从 Server 获取"余额"和"单日剩余额"
     long long balance = server.getBalance();
     long long dailyLeft = server.getDailyWithdrawAmountLeft();
-    // 传递数据给 UI，无 UI 直接调用 Server
+    // 传递数据给 UI
     ui.showBalance(balance, dailyLeft);
 }
 
-// 取款（ATM 传递 Server 数据给 UI，符合 readme.pdf 第5点）
+// 取款
 void ATM::withdraw() {
     while (true) {
-        // ATM 从 Server 获取“单笔限额”和“单日剩余额”
+        // ATM 从 Server 获取"单笔限额"和"单日剩余额"
         long long singleLimit = server.getSingleTimeLimited();
         long long dailyLeft = server.getDailyWithdrawAmountLeft();
         // 传递数据给 UI
@@ -179,7 +183,7 @@ void ATM::withdraw() {
     }
 }
 
-// 转账（ATM 传递 Server 数据给 UI，符合 readme.pdf 第6点）
+// 转账
 void ATM::transfer() {
     while (true) {
         ui.transferInit();
@@ -237,7 +241,7 @@ void ATM::transfer() {
     }
 }
 
-// 改密（无数据依赖，符合 test.pdf 第9点）
+// 改密
 void ATM::changePassword() {
     while (true) {
         ui.changePSWInit();
@@ -271,7 +275,7 @@ void ATM::changePassword() {
     }
 }
 
-// 退出（符合 readme.pdf 第8点）
+// 退出
 void ATM::exitATM() {
     server.exitATM();
     ui.exitATM();
