@@ -1,0 +1,274 @@
+// Server 类实现：提供账户读取/保存、验证、取款、转账、密码修改等后台逻辑（全部注释为中文）
+#include <string>
+#include <fstream>
+#include <iostream>
+#include <cstdlib>
+#include <algorithm>
+#include "Server.hpp"
+
+using namespace std;
+
+// ------------------------------ Server类实现 ------------------------------
+
+// 将账号规范化为仅包含数字的形式，方便用户输入带空格或连字符的账号
+static std::string normalizeAccountStr(const std::string &s) {
+    std::string out;
+    out.reserve(s.size());
+    for (char c : s) {
+        if (std::isdigit(static_cast<unsigned char>(c))) out.push_back(c);  // 提取数字字符  
+    }
+    return out;
+}
+
+// 构造函数：初始化密码错误次数
+Server::Server() {
+    pswErrorTimes = 3; // 初始3次密码尝试机会  
+}
+
+// 设置当前操作的账号（会做规范化处理）
+void Server::setAccount(const string& acc) {
+    // 保存规范化后的账号，支持输入含空格或短横的账号格式  
+    account = normalizeAccountStr(acc);
+}
+
+// 判断字符串是否为纯数字（用于输入校验）
+bool Server::isNumber(const string& s) {
+    for (char c : s) {
+        if (!isdigit(static_cast<unsigned char>(c))) return false;  // 非数字则返回 false  
+    }
+    return true;
+}
+
+// 从数据文件中加载当前账号的用户数据
+bool Server::loadUserData() {
+    ifstream fin(DATA_PATH);
+    if (!fin.is_open()) return false;  // 打开失败则返回 false  
+
+    string idx, acc, name, id, psw;  // idx：序号，acc：账号（第2列）
+    long long bal, daily;
+    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily) { // 读取并跳过序号列  
+        // 比较规范化账号
+        if (normalizeAccountStr(acc) == account) {
+            currentUser.name = name;  // 设置用户名  
+            currentUser.idCard = id;  // 设置身份证号  
+            currentUser.psw = psw;    // 设置密码  
+            currentUser.balance = bal;  // 设置余额  
+            currentUser.dailyLeft = daily;  // 设置当日剩余可取金额  
+            fin.close();
+            return true;  // 找到匹配账号  
+        }
+    }
+    fin.close();
+    return false;  // 未找到账号返回 false  
+}
+
+// 将 currentUser 的数据写回数据文件（保留序号，原子替换）
+void Server::saveUserData() {
+    ifstream fin(DATA_PATH);
+    ofstream fout(DATA_PATH + ".tmp");
+    if (!fin.is_open() || !fout.is_open()) return;  // 打开失败直接返回  
+
+    string idx, acc, name, id, psw;  // idx：序号
+    long long bal, daily;
+    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily) { // 读取并跳过序号列  
+        if (normalizeAccountStr(acc) == account) {
+            fout << idx << " " << acc << " " << currentUser.name << " " << currentUser.idCard 
+                 << " " << currentUser.psw << " " << currentUser.balance 
+                 << " " << currentUser.dailyLeft << endl;  // 写当前账号（保留序号）  
+        } else {
+            fout << idx << " " << acc << " " << name << " " << id << " " << psw << " " << bal << " " << daily << endl;  // 保留其他账号  
+        }
+    }
+    fin.close();
+    fout.close();
+    remove(DATA_PATH.c_str());  // 删除原文件  
+    rename((DATA_PATH + ".tmp").c_str(), DATA_PATH.c_str());  // 替换数据文件  
+}
+
+// 检查账号格式并加载用户数据（规范化后要求19位数字）
+bool Server::checkAccount() {
+    // 账号长度要求：19位数字（规范化后），否则不通过  
+    if (account.length() != 19 || !isNumber(account)) return false;
+    return loadUserData();  // 加载用户数据并返回结果  
+}
+
+// 设置输入密码
+void Server::setPassword(const string& psw) {
+    password = psw;  // 保存输入的密码  
+}
+
+// 校验密码是否正确并处理错误次数
+bool Server::checkPassword() {
+    if (password == currentUser.psw) {
+        pswErrorTimes = 3; // 密码正确，重置错误次数  
+        return true;
+    } else {
+        pswErrorTimes--;  // 密码错误，错误次数减1  
+        return false;
+    }
+}
+
+// 获取剩余密码尝试次数
+int Server::getPasswordTimesLeft() {
+    return pswErrorTimes;  // 返回剩余尝试次数  
+}
+
+// 检查主菜单命令（读取一行并解析为数字）
+int Server::checkMainMenuCommand(const std::string &cmd) {
+    if (cmd.empty()) return 0;                      // 空视为无效  
+    if (!isNumber(cmd)) return 0;                   // 非数字视为无效  
+    int cmdNum = 0;
+    try {
+        cmdNum = std::stoi(cmd);                    // 转为整数  
+    } catch (...) {
+        return 0;                                   // 解析失败视为无效  
+    }
+    return cmdNum;                                  // 返回命令编号  
+}
+
+// 获取当前用户余额
+long long Server::getBalance() {
+    return currentUser.balance;  // 返回余额  
+}
+
+// 设置取款金额（解析并保存）
+void Server::setWithdrawAmount(const string& amt) {
+    amount = isNumber(amt) ? stoll(amt) : -1;  // 非数字则设为 -1 表示无效  
+}
+
+// 检查并执行取款（返回状态码）
+int Server::checkWithdrawAmount() {
+    if (amount < 0) return 0; // 无效金额  
+    if (amount == 0) return 0; // 单独处理退出  
+    // 1. 检查是否为100倍数
+    if (amount % 100 != 0) return 3;  // 非 100 的倍数  
+    // 2. 检查单笔限额
+    if (amount > SINGLE_LIMIT) return 5;  // 超过单笔限额  
+    // 3. 检查单日限额
+    if (amount > currentUser.dailyLeft) return 4;  // 超过当日剩余限额  
+    // 4. 检查余额
+    if (amount > currentUser.balance) return 2;  // 余额不足  
+    // 5. 所有检查通过，更新数据
+    currentUser.balance -= amount;  // 扣减余额  
+    currentUser.dailyLeft -= amount;  // 扣减当日剩余  
+    saveUserData();  // 保存数据  
+    return 1;  // 成功  
+}
+
+// 获取当日剩余可取金额
+long long Server::getDailyWithdrawAmountLeft() {
+    return currentUser.dailyLeft;  // 返回当日剩余  
+}
+
+// 获取单次最大限额
+long long Server::getSingleTimeLimited() {
+    return SINGLE_LIMIT;  // 返回常量单笔限额  
+}
+
+// 设置转账目标账号1（第一次输入）
+void Server::setDestAccount1(const string& acc) {
+    destAccount1 = acc;  // 临时保存目标账号字符串（未规范化）  
+}
+
+// 设置转账目标账号2（第二次确认）
+void Server::setDestAccount2(const string& acc) {
+    destAccount2 = acc;  // 临时保存确认账号字符串  
+}
+
+// 校验目标账号是否存在（通过文件扫描；数据文件首列为序号）
+bool Server::checkTransferAccount() {
+    ifstream fin(DATA_PATH);
+    if (!fin.is_open()) return false;  // 打开失败返回 false  
+
+    string idx, acc;
+    while (fin >> idx >> acc) { // 读取序号与账号  
+        if (normalizeAccountStr(acc) == normalizeAccountStr(destAccount1)) {
+            fin.close();
+            return true;  // 找到目标账号  
+        }
+        // 跳过该行其他字段
+        string dummy;
+        for (int i = 0; i < 5; i++) fin >> dummy;  // 跳过剩余字段  
+    }
+    fin.close();
+    return false;  // 未找到目标账号  
+}
+
+// 确认两次输入的目标账号是否一致
+bool Server::confirmSecondAccount() {
+    return destAccount1 == destAccount2;  // 直接比较原始输入字符串（用户确认）  
+}
+
+// 设置转账金额（解析并保存）
+void Server::setTransferAmount(const string& amt) {
+    amount = isNumber(amt) ? stoll(amt) : -1;  // 非数字设为 -1  
+}
+
+// 检查并执行转账
+bool Server::checkTransferAmount() {
+    if (amount <= 0 || amount > currentUser.balance) return false;  // 金额无效或余额不足  
+    // 扣减当前账户余额
+    currentUser.balance -= amount;  // 当前账户扣减  
+    saveUserData();  // 保存当前账户数据  
+    // 增加目标账户余额
+    string oldAcc = account;
+    account = normalizeAccountStr(destAccount1);  // 切换到目标账号（规范化）  
+    loadUserData();  // 加载目标账号数据  
+    currentUser.balance += amount;  // 增加目标余额  
+    saveUserData();  // 保存目标账号数据  
+    account = oldAcc; // 恢复当前账号  
+    loadUserData();  // 重新加载当前账号数据到内存  
+    return true;  // 转账成功  
+}
+
+// 设置新密码第一次输入
+void Server::setNewPassword1(const string& psw) {
+    newPsw1 = psw;  // 保存第一次输入的新密码  
+}
+
+// 设置新密码第二次输入（确认）
+void Server::setNewPassword2(const string& psw) {
+    newPsw2 = psw;  // 保存第二次输入的新密码  
+}
+
+// 校验新密码格式（6位数字）
+bool Server::checkNewPassword() {
+    return newPsw1.length() == 6 && isNumber(newPsw1);  // 必须为 6 位数字  
+}
+
+// 校验第二次输入是否与第一次一致并保存
+bool Server::checkSecondNewPassword() {
+    if (newPsw1 == newPsw2) {
+        currentUser.psw = newPsw1;  // 更新密码  
+        saveUserData();  // 保存数据  
+        return true;
+    }
+    return false;  // 不一致则返回 false  
+}
+
+// 读取命令的简单包装（判断是否为数字）
+bool Server::readCommand(const string& cmd) {
+    string command = cmd;
+    return isNumber(cmd);  // 仅检查是否为数字  
+}
+
+// 退出 ATM 的后续处理（占位）
+void Server::exitATM() {
+    // 预留扩展：如记录退出时间等  
+}
+
+// 检查账号输入格式（对外接口之前在 ATM 中也有）：
+// 要求输入中数字字符规范化后恰好为 19 位。
+bool Server::isAccountFormatValidInput(const std::string &s) {
+    int digits = 0;                                                        // 统计数字位数  
+    for (char c : s) {                                                     // 遍历输入  
+        if (std::isdigit(static_cast<unsigned char>(c))) ++digits;         // 数字则计数  
+        else if (c != ' ' && c != '-') return false;                      // 非数字、空格、短横则非法  
+    }
+    return digits == 19;                                                   // 规范后必须为19位数字  
+}
+
+// 获取当前登录用户的姓名（用于 UI 欢迎）
+std::string Server::getCurrentUserName() {
+    return currentUser.name;  // 返回用户名（可能为空）  
+}
