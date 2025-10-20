@@ -1,3 +1,4 @@
+// UI.hpp
 #ifndef UI_HPP
 #define UI_HPP
 #include <string>
@@ -12,19 +13,19 @@ public:
     void errorPassword(int timesLeft); 
     void printMainMenu(); 
     void commandError(); 
-    void showBalance(long long balance); 
-    void withdrawCash(); 
-    void withdrawSucceeded(); 
-    void insufficientBalance(); 
+    void showBalance(long long balance, long long dailyLeft); 
+    void withdrawCash(long long singleLimit, long long dailyLeft); 
+    void withdrawSucceeded(long long newBalance);
+    void insufficientBalance(long long currentBalance);
     void amountNotSupported(); 
-    void amountDailyLimited(long long remain); 
-    void singleTimeAmountLimited(long long limit); 
+    void amountDailyLimited(long long remain);
+    void singleTimeAmountLimited(long long limit);
     void transferInit(); 
     void transferConfirm(); 
-    void transferAmount(); 
-    void transferSucceeded(); 
+    void transferAmount(long long currentBalance); 
+    void transferSucceeded(long long newBalance);
     void transferAccountError(); 
-    void transferAmountError(); 
+    void transferAmountError(long long currentBalance);
     void changePSWInit(); 
     void PSWConfirm(); 
     void pswChangeSucceeded(); 
@@ -32,8 +33,11 @@ public:
     void passwordLengthLimited(); 
     void inputError(); 
     void exitATM(); 
-    void info(const std::string &s);
+    void info(const string &s);
+    void printInitMenu();
+    void resetConfirm();
+    void resetSucceeded();
+    void resetFailed();
     string getCommand(); 
 };
-
 #endif

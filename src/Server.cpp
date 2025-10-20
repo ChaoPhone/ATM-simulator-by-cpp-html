@@ -272,3 +272,28 @@ bool Server::isAccountFormatValidInput(const std::string &s) {
 std::string Server::getCurrentUserName() {
     return currentUser.name;  // 返回用户名（可能为空）  
 }
+
+
+// 实现resetAllAccounts：覆盖userinfo.txt为初始账户数据
+bool Server::resetAllAccounts() {
+    // 1. 定义初始账户数据（严格匹配readme.pdf的userinfo.txt格式：索引 账号 姓名 身份证 密码 余额 单日剩余额）
+    // 初始数据符合任务书.pdf“初始余额10000”+“账号19位”+“密码6位”要求
+    const string INITIAL_ACCOUNTS = 
+        "0 1111111111111111111 Tom 510123198007012892 123456 10000 5000\n"
+        "1 2222222222222222222 Jerry 510100196805052114 654321 10000 5000\n"
+        "2 3333333333333333333 Bob 510111199002021823 123456 10000 5000\n";
+
+    // 2. 打开userinfo.txt（覆盖写入模式）
+    ofstream fout(DATA_PATH);
+    if (!fout.is_open()) {
+        // 文件打开失败（如权限不足），返回false
+        return false;
+    }
+
+    // 3. 写入初始数据（覆盖原有内容，实现“重置”）
+    fout << INITIAL_ACCOUNTS;
+    fout.close(); // 关闭文件，确保数据写入
+
+    // 4. 重置成功，返回true
+    return true;
+}

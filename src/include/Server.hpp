@@ -57,6 +57,7 @@ public:
     bool isAccountFormatValidInput(const std::string &s);
     int checkMainMenuCommand(const std::string &cmd);
     std::string getCurrentUserName();
+    bool resetAllAccounts();
 };
 
 #endif // SERVER_HPP
