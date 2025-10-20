@@ -19,6 +19,7 @@ private:
         std::string psw;
         long long balance;
         long long dailyLeft;
+        bool isLocked;  // 账户是否被锁定
     } currentUser;
 
     const long long SINGLE_LIMIT = 2000;
@@ -58,6 +59,8 @@ public:
     int checkMainMenuCommand(const std::string &cmd);
     std::string getCurrentUserName();
     bool resetAllAccounts();
+    bool isAccountLocked();  // 检查账户是否被锁定
+    void lockAccount();      // 锁定账户
 };
 
 #endif // SERVER_HPP

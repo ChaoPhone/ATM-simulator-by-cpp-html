@@ -44,9 +44,10 @@ bool Server::loadUserData() {
     ifstream fin(DATA_PATH);
     if (!fin.is_open()) return false;  // 打开失败则返回 false  
 
-    string idx, acc, name, id, psw;  // idx：序号，acc：账号（第2列）
+    string idx, acc, name, id, psw, lockedStr;  // idx：序号，acc：账号（第2列）
     long long bal, daily;
-    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily) { // 读取并跳过序号列  
+    bool locked;
+    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily >> lockedStr) { // 读取并跳过序号列  
         // 比较规范化账号
         if (normalizeAccountStr(acc) == account) {
             currentUser.name = name;  // 设置用户名  
@@ -54,6 +55,7 @@ bool Server::loadUserData() {
             currentUser.psw = psw;    // 设置密码  
             currentUser.balance = bal;  // 设置余额  
             currentUser.dailyLeft = daily;  // 设置当日剩余可取金额  
+            currentUser.isLocked = (lockedStr == "1"); // 设置账户锁定状态
             fin.close();
             return true;  // 找到匹配账号  
         }
@@ -68,15 +70,16 @@ void Server::saveUserData() {
     ofstream fout(DATA_PATH + ".tmp");
     if (!fin.is_open() || !fout.is_open()) return;  // 打开失败直接返回  
 
-    string idx, acc, name, id, psw;  // idx：序号
+    string idx, acc, name, id, psw, lockedStr;  // idx：序号
     long long bal, daily;
-    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily) { // 读取并跳过序号列  
+    bool locked;
+    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily >> lockedStr) { // 读取并跳过序号列  
         if (normalizeAccountStr(acc) == account) {
             fout << idx << " " << acc << " " << currentUser.name << " " << currentUser.idCard 
                  << " " << currentUser.psw << " " << currentUser.balance 
-                 << " " << currentUser.dailyLeft << endl;  // 写当前账号（保留序号）  
+                 << " " << currentUser.dailyLeft << " " << (currentUser.isLocked ? "1" : "0") << endl;  // 写当前账号（保留序号）  
         } else {
-            fout << idx << " " << acc << " " << name << " " << id << " " << psw << " " << bal << " " << daily << endl;  // 保留其他账号  
+            fout << idx << " " << acc << " " << name << " " << id << " " << psw << " " << bal << " " << daily << " " << lockedStr << endl;  // 保留其他账号  
         }
     }
     fin.close();
@@ -89,7 +92,13 @@ void Server::saveUserData() {
 bool Server::checkAccount() {
     // 账号长度要求：19位数字（规范化后），否则不通过  
     if (account.length() != 19 || !isNumber(account)) return false;
+    // 确保密码验证在加载用户数据后立即执行
     return loadUserData();  // 加载用户数据并返回结果  
+}
+
+// 在每次密码验证后立即保存数据
+void Server::saveUserDataAfterPassword() {
+    saveUserData();
 }
 
 // 设置输入密码
@@ -99,11 +108,20 @@ void Server::setPassword(const string& psw) {
 
 // 校验密码是否正确并处理错误次数
 bool Server::checkPassword() {
+    // 如果账户已被锁定，直接返回false
+    if (currentUser.isLocked) {
+        return false;
+    }
+    
     if (password == currentUser.psw) {
         pswErrorTimes = 3; // 密码正确，重置错误次数  
         return true;
     } else {
         pswErrorTimes--;  // 密码错误，错误次数减1  
+        // 如果错误次数为0，锁定账户
+        if (pswErrorTimes == 0) {
+            lockAccount();
+        }
         return false;
     }
 }
@@ -180,15 +198,16 @@ bool Server::checkTransferAccount() {
     ifstream fin(DATA_PATH);
     if (!fin.is_open()) return false;  // 打开失败返回 false  
 
-    string idx, acc;
-    while (fin >> idx >> acc) { // 读取序号与账号  
+    string idx, acc, lockedStr;
+    long long dummy1, dummy2;
+    while (fin >> idx >> acc >> lockedStr >> lockedStr >> lockedStr >> dummy1 >> dummy2 >> lockedStr) { // 读取序号与账号  
         if (normalizeAccountStr(acc) == normalizeAccountStr(destAccount1)) {
             fin.close();
             return true;  // 找到目标账号  
         }
         // 跳过该行其他字段
         string dummy;
-        for (int i = 0; i < 5; i++) fin >> dummy;  // 跳过剩余字段  
+        for (int i = 0; i < 4; i++) fin >> dummy;  // 跳过剩余字段  
     }
     fin.close();
     return false;  // 未找到目标账号  
@@ -273,15 +292,37 @@ std::string Server::getCurrentUserName() {
     return currentUser.name;  // 返回用户名（可能为空）  
 }
 
+// 保存用户数据到文件
+void Server::saveUserData() {
+    ifstream fin(DATA_PATH);
+    ofstream fout(DATA_PATH + ".tmp");
+    if (!fin.is_open() || !fout.is_open()) return;  // 打开失败直接返回  
+
+    string idx, acc, name, id, psw, lockedStr;  // idx：序号
+    long long bal, daily;
+    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily >> lockedStr) { // 读取并跳过序号列  
+        if (normalizeAccountStr(acc) == account) {
+            fout << idx << " " << acc << " " << currentUser.name << " " << currentUser.idCard 
+                 << " " << currentUser.psw << " " << currentUser.balance 
+                 << " " << currentUser.dailyLeft << " " << (currentUser.isLocked ? "1" : "0") << endl;  // 写当前账号（保留序号）  
+        } else {
+            fout << idx << " " << acc << " " << name << " " << id << " " << psw << " " << bal << " " << daily << " " << lockedStr << endl;  // 保留其他账号  
+        }
+    }
+    fin.close();
+    fout.close();
+    remove(DATA_PATH.c_str());  // 删除原文件  
+    rename((DATA_PATH + ".tmp").c_str(), DATA_PATH.c_str());  // 替换数据文件  
+}
 
 // 实现resetAllAccounts：覆盖userinfo.txt为初始账户数据
 bool Server::resetAllAccounts() {
     // 1. 定义初始账户数据（严格匹配readme.pdf的userinfo.txt格式：索引 账号 姓名 身份证 密码 余额 单日剩余额）
-    // 初始数据符合任务书.pdf“初始余额10000”+“账号19位”+“密码6位”要求
+    // 初始数据符合任务书.pdf"初始余额10000"+"账号19位"+"密码6位"要求
     const string INITIAL_ACCOUNTS = 
-        "0 1111111111111111111 Tom 510123198007012892 123456 10000 5000\n"
-        "1 2222222222222222222 Jerry 510100196805052114 654321 10000 5000\n"
-        "2 3333333333333333333 Bob 510111199002021823 123456 10000 5000\n";
+        "0 1111111111111111111 Tom 510123198007012892 123456 10000 5000 0\n"
+        "1 2222222222222222222 Jerry 510100196805052114 654321 10000 5000 0\n"
+        "2 3333333333333333333 Bob 510111199002021823 123456 10000 5000 0\n";
 
     // 2. 打开userinfo.txt（覆盖写入模式）
     ofstream fout(DATA_PATH);
@@ -290,10 +331,21 @@ bool Server::resetAllAccounts() {
         return false;
     }
 
-    // 3. 写入初始数据（覆盖原有内容，实现“重置”）
+    // 3. 写入初始数据（覆盖原有内容，实现"重置"）
     fout << INITIAL_ACCOUNTS;
     fout.close(); // 关闭文件，确保数据写入
 
     // 4. 重置成功，返回true
     return true;
+}
+
+// 检查账户是否被锁定
+bool Server::isAccountLocked() {
+    return currentUser.isLocked;
+}
+
+// 锁定账户
+void Server::lockAccount() {
+    currentUser.isLocked = true;
+    saveUserData();
 }

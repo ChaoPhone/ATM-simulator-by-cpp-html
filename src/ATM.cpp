@@ -33,6 +33,12 @@ void ATM::run() {
                 
                 // ATM 获取 Server 账号存在性结果
                 if (server.readCommand(command) && server.checkAccount()) {
+                    // 检查账户是否被锁定
+                    if (server.isAccountLocked()) {
+                        ui.info("账户已被锁定，请联系客服。");
+                        continue;
+                    }
+                    
                     bool loginSuccess = false;
                     // 密码验证
                     while (server.getPasswordTimesLeft() > 0) {
@@ -50,7 +56,10 @@ void ATM::run() {
                                 // ATM 获取 Server 剩余尝试次数，传递给 UI
                                 int timesLeft = server.getPasswordTimesLeft();
                                 ui.errorPassword(timesLeft);
-                                if (timesLeft == 0) break;
+                                if (timesLeft == 0) {
+                                    ui.info("密码错误次数已达上限，账户已被锁定。");
+                                    break;
+                                }
                             }
                         } else {
                             ui.inputError();

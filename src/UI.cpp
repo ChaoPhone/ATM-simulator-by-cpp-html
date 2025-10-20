@@ -26,6 +26,8 @@ void UI::openBrowserInterface() {
 string UI::getCommand() {
     string line;
     getline(cin, line);
+    // 移除输入中的空格和短横线
+    line.erase(remove_if(line.begin(), line.end(), [](char c) { return c == ' ' || c == '-'; }), line.end());
     return line;
 }
 

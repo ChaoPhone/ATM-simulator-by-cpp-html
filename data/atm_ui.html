@@ -11,23 +11,31 @@
             display: flex;
             justify-content: center;
             align-items: center;
+            flex-direction: column;
             height: 100vh;
             margin: 0;
         }
+        .atm-title {
+            color: blue;
+            font-size: 28px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 20px;
+        }
         .atm-container {
-            background-color: black;
-            border: 2px solid blue;
+            background-color: purple;
+            border: 2px solid rgb(4, 4, 107);
             border-radius: 15px;
             padding: 20px;
             box-shadow: 0 0 20px rgba(0,0,0,0.3);
             width: 400px;
         }
         .screen {
-            background-color: black;
+            background-color: white;
             color: purple;
             padding: 15px;
             margin-bottom: 20px;
-            border: 1px solid blue;
+            border: 1px solid rgb(96, 4, 96);
             border-radius: 10px;
             min-height: 150px;
             font-family: 'Courier New', monospace;
@@ -36,6 +44,7 @@
             display: flex;
             flex-direction: column;
             justify-content: center;
+            text-align: center;
         }
         .buttons-container {
             display: grid;
@@ -61,14 +70,14 @@
             padding: 15px;
             font-size: 16px;
             font-weight: bold;
-            background-color: black;
+            background-color: white;
             border: 2px solid blue;
             border-radius: 5px;
             color: purple;
             cursor: pointer;
         }
         button:hover {
-            background-color: #111;
+            background-color:white;
         }
         .input-area {
             margin: 15px 0;
@@ -78,14 +87,18 @@
             padding: 10px;
             font-size: 16px;
             box-sizing: border-box;
-            background-color: black;
+            background-color: white;
             color: purple;
             border: 1px solid purple;
         }
         .message {
             margin: 10px 0;
-            color: purple;
+            color: white;
             text-align: center;
+            background-color: #FFFFCC;
+            padding: 10px;
+            border: 1px solid blue;
+            border-radius: 5px;
         }
         .user-data {
             color: purple;
@@ -101,10 +114,29 @@
         .screen-content {
             white-space: pre-line;
             word-wrap: break-word;
+            text-align: center;
+        }
+        .account-input-container {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+        .account-digit {
+            width: 20px;
+            height: 30px;
+            text-align: center;
+            font-size: 16px;
+            border: 1px solid purple;
+            border-radius: 3px;
+        }
+        .password-input {
+            letter-spacing: 5px;
+            font-family: monospace;
         }
     </style>
 </head>
 <body>
+    <div class="atm-title">ATM模拟器-全新web体验！</div>
     <div class="atm-container">
         <div class="screen">
             <div class="screen-content" id="screenContent">
@@ -167,6 +199,7 @@
         let transferData = {};
         let withdrawData = {};
         let currentInput = '';
+        let passwordErrorCount = 0; // 密码错误次数
         
         // 屏幕和按钮容器
         const screenContent = document.getElementById('screenContent');
@@ -183,6 +216,64 @@
             renderScreen();
         }
         
+        // 创建19个账户输入框
+        function createAccountInputBoxes() {
+            const container = document.createElement('div');
+            container.className = 'account-input-container';
+            
+            for (let i = 0; i < 19; i++) {
+                const inputBox = document.createElement('input');
+                inputBox.type = 'text';
+                inputBox.className = 'account-digit';
+                inputBox.maxLength = 1;
+                inputBox.id = 'digit' + i;
+                
+                // 添加输入事件监听器
+                inputBox.addEventListener('input', function(e) {
+                    if (e.target.value.length === 1 && i < 18) {
+                        document.getElementById('digit' + (i + 1)).focus();
+                    }
+                });
+                
+                // 添加键盘事件监听器
+                inputBox.addEventListener('keydown', function(e) {
+                    if (e.key === 'Backspace' && e.target.value === '' && i > 0) {
+                        document.getElementById('digit' + (i - 1)).focus();
+                    }
+                });
+                
+                container.appendChild(inputBox);
+            }
+            
+            // 插入到inputArea中
+            inputArea.innerHTML = '';
+            inputArea.appendChild(container);
+        }
+        
+        // 更新账户输入框
+        function updateAccountInputBoxes() {
+            for (let i = 0; i < 19; i++) {
+                const digitBox = document.getElementById('digit' + i);
+                if (digitBox) {
+                    digitBox.value = i < currentInput.length ? currentInput[i] : '';
+                }
+            }
+        }
+        
+        // 更新密码输入显示
+        function updatePasswordInput() {
+            // 显示为*号，只显示最后一个字符
+            let maskedValue = '';
+            for (let i = 0; i < currentInput.length; i++) {
+                if (i === currentInput.length - 1 && currentInput.length > 0) {
+                    maskedValue += currentInput[i];
+                } else {
+                    maskedValue += '*';
+                }
+            }
+            userInput.value = maskedValue;
+        }
+        
         // 更新屏幕显示
         function renderScreen() {
             // 隐藏所有按钮
@@ -196,74 +287,77 @@
                 case 'main':
                     screenContent.innerHTML = `                    欢迎使用简易ATM
                         版本号: v1.1.0
-------------------------------------------------------------
+--------------------------------------
                     请选择您需要的服务:
                     1. 插入银行卡(登录)
                     2. 重置所有账户
                     3. 退出ATM
-------------------------------------------------------------
+--------------------------------------
                 输入选项数字并点击确定按钮`;
                     initButtons.style.display = 'grid';
                     break;
                 case 'login_account':
                     screenContent.innerHTML = `                      账户登录
-------------------------------------------------------------
-规则: 账户必须为19位数字(可包含空格或短横线)
-请输入您的账户号码(输入0返回主菜单):
-------------------------------------------------------------`;
+--------------------------------------
+规则: 账户必须为19位数字
+请输入您的账户号码:
+--------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入账号';
+                    // 创建19个输入框
+                    createAccountInputBoxes();
                     break;
                 case 'login_password':
                     screenContent.innerHTML = `                      密码输入
-------------------------------------------------------------
+--------------------------------------
 规则: 密码必须为6位数字
-请输入您的账户密码(输入0返回账户输入):
-------------------------------------------------------------`;
+请输入您的账户密码:
+--------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入密码';
+                    userInput.type = 'password';
                     break;
                 case 'reset_confirm':
                     screenContent.innerHTML = `                    警告: 确认重置
-------------------------------------------------------------
+--------------------------------------
 此操作将重置所有账户到初始状态!
 所有更改(余额、密码)将被覆盖。
 输入"YES"确认重置，其他任意键取消:
-------------------------------------------------------------`;
+--------------------------------------`;
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入YES确认重置';
                     break;
                 case 'main_menu':
                     screenContent.innerHTML = `欢迎, ${userData.name}!
-------------------------------------------------------------
+--------------------------------------
                       主菜单
-------------------------------------------------------------
+--------------------------------------
                     请选择您需要的服务:
 `;
                     mainMenuButtons.style.display = 'grid';
                     break;
                 case 'balance':
                     screenContent.innerHTML = `                      账户余额
-------------------------------------------------------------
+--------------------------------------
 当前账户余额: ${userData.balance} 元
 当日剩余可取金额: ${userData.dailyLeft} 元
-------------------------------------------------------------`;
+--------------------------------------`;
                     actionButtons.style.display = 'grid';
                     break;
                 case 'withdraw':
                     screenContent.innerHTML = `                      现金取款
-------------------------------------------------------------
+--------------------------------------
 取款规则:
   - 单笔限额: ${withdrawData.singleLimit} 元
   - 当日剩余: ${userData.dailyLeft} 元
   - 金额必须为100的倍数
-请输入取款金额(输入0返回主菜单):
-------------------------------------------------------------`;
+请输入取款金额:
+--------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
@@ -271,10 +365,10 @@
                     break;
                 case 'transfer_account':
                     screenContent.innerHTML = `                      转账功能
-------------------------------------------------------------
+--------------------------------------
 请输入目标账户(19位数字，可含空格或短横线)
-输入0取消并返回主菜单:
-------------------------------------------------------------`;
+输入0取消:
+--------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
@@ -282,9 +376,9 @@
                     break;
                 case 'transfer_confirm':
                     screenContent.innerHTML = `                    确认目标账户
-------------------------------------------------------------
+--------------------------------------
 请再次输入目标账户以确认:
-------------------------------------------------------------`;
+--------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
@@ -292,10 +386,10 @@
                     break;
                 case 'transfer_amount':
                     screenContent.innerHTML = `                      转账金额
-------------------------------------------------------------
+--------------------------------------
 您的当前余额: ${userData.balance} 元
 请输入转账金额(必须为正数，输入0取消):
-------------------------------------------------------------`;
+--------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
@@ -303,10 +397,10 @@
                     break;
                 case 'change_password':
                     screenContent.innerHTML = `                      修改密码
-------------------------------------------------------------
+--------------------------------------
 规则: 新密码必须为6位数字
 请输入新密码(输入0取消):
-------------------------------------------------------------`;
+--------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
@@ -314,19 +408,59 @@
                     break;
                 case 'confirm_password':
                     screenContent.innerHTML = `                      确认密码
-------------------------------------------------------------
+--------------------------------------
 请再次输入新密码以确认:
-------------------------------------------------------------`;
+--------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请再次输入新密码';
                     break;
                 case 'exit':
-                    screenContent.innerHTML = `                    感谢您的使用
+                    screenContent.innerHTML = `                    确认退出
+--------------------------------------
+您确定要退出ATM系统吗?
+--------------------------------------`;
+                    // 创建确认按钮
+                    const confirmExitContainer = document.createElement('div');
+                    confirmExitContainer.style.display = 'flex';
+                    confirmExitContainer.style.justifyContent = 'center';
+                    confirmExitContainer.style.gap = '10px';
+                    confirmExitContainer.style.marginTop = '10px';
+                    
+                    const yesButton = document.createElement('button');
+                    yesButton.textContent = '是';
+                    yesButton.onclick = function() {
+                        screenContent.innerHTML = `                    感谢您的使用
                       账户已退出
-------------------------------------------------------------
+--------------------------------------
                 按任意键关闭...`;
+                        setTimeout(() => {
+                            window.close();
+                        }, 2000);
+                    };
+                    
+                    const noButton = document.createElement('button');
+                    noButton.textContent = '否';
+                    noButton.onclick = function() {
+                        currentState = 'main';
+                        renderScreen();
+                    };
+                    
+                    confirmExitContainer.appendChild(yesButton);
+                    confirmExitContainer.appendChild(noButton);
+                    
+                    // 清空并添加确认按钮
+                    actionButtons.innerHTML = '';
+                    actionButtons.appendChild(confirmExitContainer);
+                    actionButtons.style.display = 'grid';
+                    break;
+                case 'account_locked':
+                    screenContent.innerHTML = `                    账户已锁定
+--------------------------------------
+您的账户因密码错误次数过多
+已被锁定，请联系客服处理。
+--------------------------------------`;
                     actionButtons.style.display = 'grid';
                     break;
             }
@@ -334,27 +468,66 @@
         
         // 输入数字
         function inputNumber(num) {
-            currentInput += num;
-            userInput.value = currentInput;
+            if (currentState === 'login_account') {
+                // 处理账户输入，限制为19位数字
+                if (currentInput.length < 19) {
+                    currentInput += num;
+                    updateAccountInputBoxes();
+                }
+            } else if (currentState === 'login_password') {
+                // 处理密码输入
+                if (currentInput.length < 6) {
+                    currentInput += num;
+                    updatePasswordInput();
+                }
+            } else {
+                currentInput += num;
+                userInput.value = currentInput;
+            }
         }
         
         // 清空输入
         function clearInput() {
             currentInput = '';
-            userInput.value = '';
+            if (currentState === 'login_account') {
+                updateAccountInputBoxes();
+            } else if (currentState === 'login_password') {
+                updatePasswordInput();
+            } else {
+                userInput.value = '';
+            }
         }
         
         // 退格
         function backspace() {
             currentInput = currentInput.slice(0, -1);
-            userInput.value = currentInput;
+            if (currentState === 'login_account') {
+                updateAccountInputBoxes();
+            } else if (currentState === 'login_password') {
+                updatePasswordInput();
+            } else {
+                userInput.value = currentInput;
+            }
         }
         
         // 确认输入
         function confirmInput() {
-            const input = userInput.value || currentInput;
-            currentInput = '';
-            userInput.value = '';
+            let input;
+            if (currentState === 'login_account') {
+                input = currentInput;
+                // 重置账户输入框
+                currentInput = '';
+                updateAccountInputBoxes();
+            } else if (currentState === 'login_password') {
+                input = currentInput;
+                // 重置密码输入
+                currentInput = '';
+                updatePasswordInput();
+            } else {
+                input = userInput.value || currentInput;
+                currentInput = '';
+                userInput.value = '';
+            }
             
             // 根据当前状态处理输入
             switch(currentState) {
@@ -369,14 +542,16 @@
                     break;
                     
                 case 'login_account':
-                    if (input === '0') {
-                        goBack();
-                        return;
-                    }
                     // 模拟验证账号
                     if(input.replace(/\D/g, '').length === 19) {
                         userData.account = input;
-                        currentState = 'login_password';
+                        // 模拟检查账户是否被锁定
+                        // 这里我们模拟一个被锁定的账户检查
+                        if (input === '1111111111111111111' && passwordErrorCount >= 3) {
+                            currentState = 'account_locked';
+                        } else {
+                            currentState = 'login_password';
+                        }
                     } else {
                         showMessage('账号格式错误，请输入19位数字');
                         return;
@@ -384,19 +559,27 @@
                     break;
                     
                 case 'login_password':
-                    if (input === '0') {
-                        goBack();
-                        return;
-                    }
                     // 模拟验证密码
                     if(/^\d{6}$/.test(input)) {
-                        userData.password = input;
-                        // 模拟登录成功，获取用户数据
-                        userData.name = 'Tom';
-                        userData.balance = 10000;
-                        userData.dailyLeft = 5000;
-                        currentState = 'main_menu';
-                        showMessage(`欢迎您 ${userData.name}!`);
+                        // 模拟密码验证
+                        if (input === '123456') {
+                            userData.password = input;
+                            // 模拟登录成功，获取用户数据
+                            userData.name = 'Tom';
+                            userData.balance = 10000;
+                            userData.dailyLeft = 5000;
+                            currentState = 'main_menu';
+                            passwordErrorCount = 0; // 重置错误计数
+                            showMessage(`欢迎您 ${userData.name}!`);
+                        } else {
+                            passwordErrorCount++;
+                            if (passwordErrorCount >= 3) {
+                                currentState = 'account_locked';
+                                showMessage('密码错误次数已达上限，账户已被锁定');
+                            } else {
+                                showMessage(`密码错误! 您还有 ${3 - passwordErrorCount} 次尝试机会。`);
+                            }
+                        }
                     } else {
                         showMessage('密码格式错误，请输入6位数字');
                         return;
@@ -418,10 +601,6 @@
                     return;
                     
                 case 'withdraw':
-                    if (input === '0') {
-                        goBack();
-                        return;
-                    }
                     // 模拟取款处理
                     const amount = parseInt(input);
                     if (isNaN(amount) || amount <= 0) {
@@ -459,10 +638,6 @@
                     break;
                     
                 case 'transfer_account':
-                    if (input === '0') {
-                        goBack();
-                        return;
-                    }
                     // 检查账户格式
                     if(input.replace(/\D/g, '').length === 19) {
                         transferData.account1 = input;
@@ -484,10 +659,6 @@
                     break;
                     
                 case 'transfer_amount':
-                    if (input === '0') {
-                        goBack();
-                        return;
-                    }
                     const transferAmount = parseInt(input);
                     if (isNaN(transferAmount) || transferAmount <= 0) {
                         showMessage('无效输入! 请输入正数。');
@@ -508,10 +679,6 @@
                     break;
                     
                 case 'change_password':
-                    if (input === '0') {
-                        goBack();
-                        return;
-                    }
                     if(/^\d{6}$/.test(input)) {
                         transferData.newPassword1 = input;
                         currentState = 'confirm_password';
