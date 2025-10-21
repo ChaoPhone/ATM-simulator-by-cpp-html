@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>简易ATM系统</title>
+    <title>朝奉银行喜欢您来！</title>
     <style>
         body {
             font-family: Arial, sans-serif;
-            background-color: black;
+            background-color: rgb(250, 250, 173);
             display: flex;
             justify-content: center;
             align-items: center;
@@ -65,6 +65,26 @@
             display: grid;
             grid-template-columns: 1fr;
             gap: 10px;
+        }
+        .balance-action-buttons {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .balance-action-buttons button {
+            padding: 15px;
+            font-size: 16px;
+            font-weight: bold;
+            background-color: white;
+            border: 2px solid blue;
+            border-radius: 5px;
+            color: purple;
+            cursor: pointer;
+            width: 100%;
+            max-width: 300px;
+            margin: 0 auto;
+            height: 50px;
         }
         button {
             padding: 15px;
@@ -140,7 +160,7 @@
     <div class="atm-container">
         <div class="screen">
             <div class="screen-content" id="screenContent">
-欢迎使用ATM系统
+朝奉银行[20255495]喜欢您来！
 请选择操作:
             </div>
         </div>
@@ -153,18 +173,18 @@
         
         <!-- 初始界面按钮 -->
         <div class="menu-buttons" id="initButtons">
-            <button onclick="selectInitMenu(1)">1. 插入银行卡(登录)</button>
-            <button onclick="selectInitMenu(2)">2. 重置所有账户</button>
-            <button onclick="selectInitMenu(3)">3. 退出ATM</button>
+            <button onclick="selectInitMenu(1)">💳插银行卡登录💳</button>
+            <button onclick="selectInitMenu(2)">⭕重置所有账户⭕</button>
+            <button onclick="selectInitMenu(3)">❗退出ATM界面❗</button>
         </div>
         
         <!-- 主菜单按钮 -->
         <div class="menu-buttons" id="mainMenuButtons" style="display: none;">
-            <button onclick="selectMainMenu(1)">1. 查询余额</button>
-            <button onclick="selectMainMenu(2)">2. 取款</button>
-            <button onclick="selectMainMenu(3)">3. 转账</button>
-            <button onclick="selectMainMenu(4)">4. 修改密码</button>
-            <button onclick="selectMainMenu(5)">5. 退出ATM</button>
+            <button onclick="selectMainMenu(1)">❓查询余额❓</button>
+            <button onclick="selectMainMenu(2)">💴一键取款💴</button>
+            <button onclick="selectMainMenu(3)">💴一键转账💴</button>
+            <button onclick="selectMainMenu(4)">🖊修改密码🖊</button>
+            <button onclick="selectMainMenu(5)">💳一键退卡💳</button>
         </div>
         
         <!-- 数字输入按钮 -->
@@ -180,14 +200,14 @@
                 <button onclick="inputNumber('8')">8</button>
                 <button onclick="inputNumber('9')">9</button>
                 <button onclick="inputNumber('0')">0</button>
-                <button onclick="clearInput()">清空</button>
+                <button onclick="clearInput()">一键清空</button>
                 <button onclick="backspace()">←</button>
             </div>
             
             <div class="action-buttons" id="actionButtons" style="display: none;">
                 <button onclick="confirmInput()">确定</button>
                 <button onclick="goBack()">返回</button>
-                <button onclick="exitATM()">退出</button>
+                <button onclick="exitATM()">退卡</button>
             </div>
         </div>
     </div>
@@ -195,7 +215,9 @@
     <script>
         // 当前状态
         let currentState = 'main';
-        let userData = {};
+        let allUsersData = []; // 存储所有用户数据的数组
+        let currentUserIndex = -1; // 当前登录用户的索引
+        let currentUserData = null; // 当前登录用户的数据
         let transferData = {};
         let withdrawData = {};
         let currentInput = '';
@@ -213,7 +235,64 @@
         
         // 初始化界面
         function initUI() {
+            // 初始化时从userdata.txt加载所有用户数据
+            loadAllUsersData();
             renderScreen();
+        }
+        
+        // 从userdata.txt加载所有用户数据
+        function loadAllUsersData() {
+            // 模拟从userdata.txt加载数据
+            // 实际项目中这里应该通过AJAX请求从服务器获取数据
+            allUsersData = [
+                {
+                    index: 0,
+                    account: '1111111111111111111',
+                    name: 'Tom',
+                    idCard: '510123198007012892',
+                    password: '123456',
+                    balance: 10000,
+                    dailyLeft: 5000,
+                    isLocked: false
+                },
+                {
+                    index: 1,
+                    account: '2222222222222222222',
+                    name: 'Jerry',
+                    idCard: '510100196805052114',
+                    password: '654321',
+                    balance: 10000,
+                    dailyLeft: 5000,
+                    isLocked: false
+                },
+                {
+                    index: 2,
+                    account: '3333333333333333333',
+                    name: 'Bob',
+                    idCard: '510111199002021823',
+                    password: '123456',
+                    balance: 10000,
+                    dailyLeft: 5000,
+                    isLocked: false
+                }
+            ];
+        }
+        
+        // 根据账户号码查找用户
+        function findUserByAccount(account) {
+            for (let i = 0; i < allUsersData.length; i++) {
+                if (allUsersData[i].account === account) {
+                    return i; // 返回用户索引
+                }
+            }
+            return -1; // 未找到用户
+        }
+        
+        // 更新用户数据到allUsersData数组
+        function updateUserData() {
+            if (currentUserIndex >= 0 && currentUserData) {
+                allUsersData[currentUserIndex] = {...currentUserData};
+            }
         }
         
         // 创建19个账户输入框
@@ -243,17 +322,27 @@
             inputArea.style.display = 'none';
             actionButtons.style.display = 'none';
             
+            // 恢复actionButtons的默认内容和样式
+            if (currentState !== 'exit') {
+                actionButtons.innerHTML = `
+                    <button onclick="confirmInput()">确定</button>
+                    <button onclick="goBack()">返回上一步</button>
+                    <button onclick="exitATM()">退卡</button>
+                `;
+                actionButtons.className = 'action-buttons';
+            }
+            
             switch(currentState) {
                 case 'main':
-                    screenContent.innerHTML = `                    欢迎使用简易ATM
-                        版本号: v1.4.0
+                    screenContent.innerHTML = `                    朝奉银行[20255495]喜欢您来！
+                        版本号: v1.5.0
 --------------------------------------
                     请选择您需要的服务:
-                    1. 插入银行卡(登录)
+                    1. 插银行卡登录
                     2. 重置所有账户
-                    3. 退出ATM
+                    3. 退出ATM界面
 --------------------------------------
-                输入选项数字并点击确定按钮`;
+                请点击选项按钮`;
                     initButtons.style.display = 'grid';
                     break;
                 case 'login_account':
@@ -292,20 +381,23 @@
                     userInput.placeholder = '请输入YES确认重置';
                     break;
                 case 'main_menu':
-                    screenContent.innerHTML = `欢迎, ${userData.name}!
+                    screenContent.innerHTML = `欢迎, ${currentUserData.name}!
 --------------------------------------
                       主菜单
 --------------------------------------
                     请选择您需要的服务:
+注意：转账结束后、修改密码结束后需要重新登录！
 `;
                     mainMenuButtons.style.display = 'grid';
                     break;
                 case 'balance':
                     screenContent.innerHTML = `                      账户余额
 --------------------------------------
-当前账户余额: ${userData.balance} 元
-当日剩余可取金额: ${userData.dailyLeft} 元
+当前账户余额: ${currentUserData.balance} 元
+当日剩余可取金额: ${currentUserData.dailyLeft} 元
 --------------------------------------`;
+                    // 使用专门的余额查询按钮样式
+                    actionButtons.className = 'balance-action-buttons';
                     actionButtons.style.display = 'grid';
                     break;
                 case 'withdraw':
@@ -313,23 +405,24 @@
 --------------------------------------
 取款规则:
   - 单笔限额: ${withdrawData.singleLimit} 元
-  - 当日剩余: ${userData.dailyLeft} 元
+  - 当日剩余: ${currentUserData.dailyLeft} 元
   - 金额必须为100的倍数
 请输入取款金额:
 --------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
+                    actionButtons.className = 'action-buttons'; // 恢复默认类名
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入取款金额';
                     break;
                 case 'transfer_account':
                     screenContent.innerHTML = `                      转账功能
 --------------------------------------
-请输入目标账户(19位数字)
-输入0取消:
+请输入目标账户(19位数字):
 --------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
+                    actionButtons.className = 'action-buttons'; // 恢复默认类名
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入19位目标账户';
                     break;
@@ -340,28 +433,31 @@
 --------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
+                    actionButtons.className = 'action-buttons'; // 恢复默认类名
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请再次输入19位目标账户';
                     break;
                 case 'transfer_amount':
                     screenContent.innerHTML = `                      转账金额
 --------------------------------------
-您的当前余额: ${userData.balance} 元
-请输入转账金额(必须为正数，输入0取消):
+您的当前余额: ${currentUserData.balance} 元
+请输入转账金额
 --------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
+                    actionButtons.className = 'action-buttons'; // 恢复默认类名
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入转账金额';
                     break;
                 case 'change_password':
                     screenContent.innerHTML = `                      修改密码
 --------------------------------------
-规则: 新密码必须为6位数字
+注意❗新密码必须为6位数字
 请输入新密码(输入0取消):
 --------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
+                    actionButtons.className = 'action-buttons'; // 恢复默认类名
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请输入新密码';
                     userInput.type = 'text';
@@ -373,14 +469,15 @@
 --------------------------------------`;
                     numericButtons.style.display = 'grid';
                     actionButtons.style.display = 'grid';
+                    actionButtons.className = 'action-buttons'; // 恢复默认类名
                     inputArea.style.display = 'block';
                     userInput.placeholder = '请再次输入新密码';
                     userInput.type = 'text';
                     break;
                 case 'exit':
-                    screenContent.innerHTML = `                    确认退出
+                    screenContent.innerHTML = `                    确认退卡
 --------------------------------------
-您确定要退出ATM系统吗?
+您确定要狠心退出ATM系统吗?
 --------------------------------------`;
                     // 创建确认按钮
                     const confirmExitContainer = document.createElement('div');
@@ -392,19 +489,51 @@
                     const yesButton = document.createElement('button');
                     yesButton.textContent = '是';
                     yesButton.onclick = function() {
-                        screenContent.innerHTML = `                    感谢您的使用
+                        // 根据退出来源执行不同的操作
+                        if (window.exitFromState === 'main') {
+                            // 从初始界面退出，终止程序
+                            screenContent.innerHTML = `                    感谢您的使用
+                      银行卡已退出💳
+--------------------------------------
+                正在退出...`;
+                            setTimeout(() => {
+                                window.close();
+                            }, 2000);
+                        } else {
+                            // 从其他界面退出，返回初始界面
+                            screenContent.innerHTML = `                    感谢您的使用
                       账户已退出
 --------------------------------------
-                按任意键关闭...`;
-                        setTimeout(() => {
-                            window.close();
-                        }, 2000);
+                正在退出...`;
+                            setTimeout(() => {
+                                currentState = 'main';
+                                // 重置当前用户数据
+                                currentUserIndex = -1;
+                                currentUserData = null;
+                                renderScreen();
+                            }, 2000);
+                        }
                     };
                     
                     const noButton = document.createElement('button');
                     noButton.textContent = '否';
                     noButton.onclick = function() {
-                        currentState = 'main';
+                        // 根据退出来源返回相应界面
+                        if (window.exitFromState === 'main') {
+                            currentState = 'main';
+                        } else if (window.exitFromState === 'main_menu') {
+                            currentState = 'main_menu';
+                        } else {
+                            // 其他操作界面返回主菜单
+                            currentState = 'main_menu';
+                        }
+                        // 恢复actionButtons的默认内容
+                        actionButtons.innerHTML = `
+                            <button onclick="confirmInput()">确定</button>
+                            <button onclick="goBack()">返回上一步</button>
+                            <button onclick="exitATM()">退卡</button>
+                        `;
+                        actionButtons.className = 'action-buttons';
                         renderScreen();
                     };
                     
@@ -415,14 +544,16 @@
                     actionButtons.innerHTML = '';
                     actionButtons.appendChild(confirmExitContainer);
                     actionButtons.style.display = 'grid';
+                    actionButtons.className = 'action-buttons'; // 恢复默认类名
                     break;
                 case 'account_locked':
                     screenContent.innerHTML = `                    账户已锁定
 --------------------------------------
-您的账户因密码错误次数过多
-已被锁定，请联系客服处理。
+密码错误次数过多❗
+已被锁卡🔒请联系20255495处理。
 --------------------------------------`;
                     actionButtons.style.display = 'grid';
+                    actionButtons.className = 'action-buttons'; // 恢复默认类名
                     break;
             }
         }
@@ -503,15 +634,16 @@
                     break;
                     
                 case 'login_account':
-                    // 模拟验证账号
+                    // 验证账号
                     if(input.replace(/\D/g, '').length === 19) {
-                        userData.account = input;
-                        // 模拟检查账户是否被锁定
-                        // 这里我们模拟一个被锁定的账户检查
-                        if (input === '1111111111111111111' && passwordErrorCount >= 3) {
-                            currentState = 'account_locked';
-                        } else {
+                        const accountIndex = findUserByAccount(input);
+                        if (accountIndex >= 0) {
+                            currentUserIndex = accountIndex;
+                            currentUserData = {...allUsersData[accountIndex]}; // 创建当前用户数据的副本
                             currentState = 'login_password';
+                        } else {
+                            showMessage('账户不存在，请检查账户号码');
+                            return;
                         }
                     } else {
                         showMessage('账号格式错误，请输入19位数字');
@@ -520,36 +652,23 @@
                     break;
                     
                 case 'login_password':
-                    // 模拟验证密码
+                    // 验证密码
                     if(/^\d{6}$/.test(input)) {
-                        // 根据账户号码验证对应密码
-                        let isValidPassword = false;
-                        if (userData.account === '1111111111111111111' && input === '123456') {
-                            isValidPassword = true;
-                            userData.name = 'Tom';
-                        } else if (userData.account === '2222222222222222222' && input === '654321') {
-                            isValidPassword = true;
-                            userData.name = 'Jerry';
-                        } else if (userData.account === '3333333333333333333' && input === '123456') {
-                            isValidPassword = true;
-                            userData.name = 'Bob';
-                        }
-                        
-                        if (isValidPassword) {
-                            userData.password = input;
-                            userData.balance = 10000;
-                            userData.dailyLeft = 5000;
+                        if (input === currentUserData.password) {
                             currentState = 'main_menu';
                             passwordErrorCount = 0; // 重置错误计数
-                            showMessage(`欢迎您 ${userData.name}!`);
+                            showMessage(`验证成功，欢迎${currentUserData.name}!`);
                         } else {
                             passwordErrorCount++;
                             if (passwordErrorCount >= 3) {
+                                allUsersData[currentUserIndex].isLocked = true;
+                                updateUserData();
                                 currentState = 'account_locked';
                                 showMessage('密码错误次数已达上限，账户已被锁定');
                             } else {
                                 showMessage(`密码错误! 您还有 ${3 - passwordErrorCount} 次尝试机会。`);
                             }
+                            return;
                         }
                     } else {
                         showMessage('密码格式错误，请输入6位数字');
@@ -559,20 +678,20 @@
                     
                 case 'reset_confirm':
                     if (input === 'YES') {
-                        showMessage('所有账户已重置为初始状态!');
-                        setTimeout(() => {
-                            currentState = 'main';
-                        }, 3000);
+                        // 重置所有账户数据
+                        loadAllUsersData();
+                        showMessage('啾啾啾！所有账户已重置为初始状态!');
                     } else {
                         showMessage('重置操作已取消。');
-                        setTimeout(() => {
-                            currentState = 'main';
-                        }, 3000);
                     }
+                    setTimeout(() => {
+                        currentState = 'main';
+                        renderScreen();
+                    }, 3000);
                     return;
                     
                 case 'withdraw':
-                    // 模拟取款处理
+                    // 处理取款
                     const amount = parseInt(input);
                     if (isNaN(amount) || amount <= 0) {
                         showMessage('无效输入! 请输入数字。');
@@ -589,30 +708,39 @@
                         return;
                     }
                     
-                    if (amount > userData.dailyLeft) {
-                        showMessage(`日限额超限! 剩余可取: ${userData.dailyLeft} 元`);
+                    if (amount > currentUserData.dailyLeft) {
+                        showMessage(`日限额超限! 剩余可取: ${currentUserData.dailyLeft} 元`);
                         return;
                     }
                     
-                    if (amount > userData.balance) {
-                        showMessage(`余额不足! 当前余额: ${userData.balance} 元`);
+                    if (amount > currentUserData.balance) {
+                        showMessage(`余额不足! 当前余额: ${currentUserData.balance} 元`);
                         return;
                     }
                     
-                    // 扣除金额
-                    userData.balance -= amount;
-                    userData.dailyLeft -= amount;
-                    showMessage(`取款成功! 请取走现金。新余额: ${userData.balance} 元`);
+                    // 执行取款操作
+                    currentUserData.balance -= amount;
+                    currentUserData.dailyLeft -= amount;
+                    updateUserData(); // 更新用户数据
+                    showMessage(`取款成功! 请取走现金。新余额: ${currentUserData.balance} 元`);
                     setTimeout(() => {
                         currentState = 'main_menu';
+                        renderScreen();
                     }, 3000);
                     break;
                     
                 case 'transfer_account':
                     // 检查账户格式
                     if(input.replace(/\D/g, '').length === 19) {
-                        transferData.account1 = input;
-                        currentState = 'transfer_confirm';
+                        const targetAccountIndex = findUserByAccount(input);
+                        if (targetAccountIndex >= 0) {
+                            transferData.targetAccountIndex = targetAccountIndex;
+                            transferData.account1 = input;
+                            currentState = 'transfer_confirm';
+                        } else {
+                            showMessage('目标账户不存在，请检查账户号码');
+                            return;
+                        }
                     } else {
                         showMessage('账户格式错误! 请输入19位数字。');
                         return;
@@ -620,8 +748,7 @@
                     break;
                     
                 case 'transfer_confirm':
-                    transferData.account2 = input;
-                    if (transferData.account1 === transferData.account2) {
+                    if (input === transferData.account1) {
                         currentState = 'transfer_amount';
                     } else {
                         showMessage('目标账户错误或不匹配! 请检查。');
@@ -636,27 +763,25 @@
                         return;
                     }
                     
-                    if (transferAmount > userData.balance) {
-                        showMessage(`转账金额错误或余额不足! 当前余额: ${userData.balance} 元`);
+                    if (transferAmount > currentUserData.balance) {
+                        showMessage(`转账金额错误或余额不足! 当前余额: ${currentUserData.balance} 元`);
                         return;
                     }
                     
-                    // 执行转账 - 扣除当前用户余额
-                    userData.balance -= transferAmount;
+                    // 执行转账操作
+                    // 扣除当前用户余额
+                    currentUserData.balance -= transferAmount;
                     
-                    // 增加目标账户余额（模拟）
-                    let targetUserName = '未知用户';
-                    if (transferData.account1 === '1111111111111111111') {
-                        targetUserName = 'Tom';
-                    } else if (transferData.account1 === '2222222222222222222') {
-                        targetUserName = 'Jerry';
-                    } else if (transferData.account1 === '3333333333333333333') {
-                        targetUserName = 'Bob';
-                    }
+                    // 增加目标用户余额
+                    allUsersData[transferData.targetAccountIndex].balance += transferAmount;
                     
-                    showMessage(`转账完成! 已向${targetUserName}转账${transferAmount}元，您的新余额: ${userData.balance} 元`);
+                    // 更新数据
+                    updateUserData();
+                    
+                    showMessage(`转账完成! 您的新余额: ${currentUserData.balance} 元`);
                     setTimeout(() => {
                         currentState = 'main_menu';
+                        renderScreen();
                     }, 3000);
                     break;
                     
@@ -673,13 +798,18 @@
                 case 'confirm_password':
                     transferData.newPassword2 = input;
                     if (transferData.newPassword1 === transferData.newPassword2) {
-                        showMessage('密码修改成功!');
-                        setTimeout(() => {
-                            currentState = 'main_menu';
-                        }, 3000);
+                        // 修改密码
+                        currentUserData.password = transferData.newPassword1;
+                        updateUserData(); // 更新用户数据
+                        showMessage('✌密码修改成功!');
                     } else {
                         showMessage('密码不匹配! 请重试。');
+                        return;
                     }
+                    setTimeout(() => {
+                        currentState = 'main_menu';
+                        renderScreen();
+                    }, 3000);
                     return;
             }
             
@@ -702,8 +832,8 @@
                     currentState = 'reset_confirm';
                     break;
                 case 3: // 退出
-                    currentState = 'exit';
-                    break;
+                    exitATM(); // 从初始界面退出调用exitATM()
+                    return;
             }
             renderScreen();
         }
@@ -730,8 +860,8 @@
                     currentState = 'change_password';
                     break;
                 case 5: // 退出
-                    currentState = 'exit';
-                    break;
+                    exitATM(); // 从主菜单退出调用exitATM()
+                    return;
             }
             renderScreen();
         }
@@ -755,38 +885,53 @@
                 case 'main_menu':
                     // 从主菜单返回到初始界面
                     currentState = 'main';
-                    userData = {};
+                    // 重置当前用户数据
+                    currentUserIndex = -1;
+                    currentUserData = null;
                     break;
                 case 'balance':
                 case 'withdraw':
                 case 'transfer_account':
+                case 'transfer_confirm':
+                case 'transfer_amount':
                 case 'change_password':
+                case 'confirm_password':
                     // 从各功能界面返回到主菜单
                     currentState = 'main_menu';
                     break;
-                case 'transfer_confirm':
-                    // 从转账确认界面返回到转账账户输入界面
-                    currentState = 'transfer_account';
-                    break;
-                case 'transfer_amount':
-                    // 从转账金额界面返回到转账确认界面
-                    currentState = 'transfer_confirm';
-                    break;
-                case 'confirm_password':
-                    // 从密码确认界面返回到修改密码界面
-                    currentState = 'change_password';
-                    break;
             }
+            // 恢复actionButtons的默认内容
+            actionButtons.innerHTML = `
+                <button onclick="confirmInput()">确定</button>
+                <button onclick="goBack()">返回</button>
+                <button onclick="exitATM()">退卡</button>
+            `;
+            actionButtons.className = 'action-buttons';
             renderScreen();
         }
         
         // 退出ATM
         function exitATM() {
+            // 记录退出前的状态，以便在确认时知道应该执行哪种退出操作
+            window.exitFromState = currentState;
             currentState = 'exit';
             renderScreen();
-            setTimeout(() => {
-                window.close();
-            }, 2000);
+        }
+        
+        // 退出到初始菜单
+        function exitToInitMenu() {
+            currentState = 'main';
+            // 重置当前用户数据
+            currentUserIndex = -1;
+            currentUserData = null;
+            // 恢复actionButtons的默认内容
+            actionButtons.innerHTML = `
+                <button onclick="confirmInput()">确定</button>
+                <button onclick="goBack()">返回</button>
+                <button onclick="exitATM()">退卡</button>
+            `;
+            actionButtons.className = 'action-buttons';
+            renderScreen();
         }
         
         // 初始化

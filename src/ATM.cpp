@@ -5,6 +5,11 @@
 #include "Server.hpp"
 using namespace std;
 
+// 构造函数
+ATM::ATM() : shouldExitToInit(false) {
+    // 初始化标志位
+}
+
 // 主循环
 void ATM::run() {
     while (true) {
@@ -22,7 +27,7 @@ void ATM::run() {
             while (true) {
                 ui.inputAccount();
                 command = ui.getCommand();
-                if (command == "0") break; // 返回初始化菜单
+                if (command == "0") break; // 退卡初始化菜单
                 
                 // ATM 获取 Server 账号格式校验结果
                 if (!server.isAccountFormatValidInput(command)) {
@@ -70,7 +75,8 @@ void ATM::run() {
                         break;
                     } else if (server.getPasswordTimesLeft() == 0) {
                         ui.errorPassword(0);
-                        exitATM(); // 锁卡后退出
+                        ui.accountLocked(); // 显示账户锁定界面
+                        return; // 回到初始界面
                     }
                 } else {
                     ui.errorAccount();
@@ -92,7 +98,14 @@ void ATM::run() {
                 system("read -n 1 -s -p \"按任意键继续...\"");
             }
         } else if (command == "3") {
-            exitATM(); // 退出程序
+            // 退出确认
+            ui.exitConfirm();
+            command = ui.getCommand();
+            if (command == "YES") {
+                exitATM();
+            } else {
+                ui.info("已取消退出操作。");
+            }
         } else {
             ui.commandError();
         }
@@ -112,8 +125,13 @@ void ATM::mainMenu() {
             command = ui.getCommand();
             
             if (command == "0") {
-                ui.info("已登出。返回初始选项。");
-                return; // 返回初始化菜单
+                // 处理退卡功能
+                ui.goBack();
+                string backCommand = ui.getCommand();
+                if (backCommand == "YES") {
+                    ui.info("已退卡到初始界面。");
+                    return; // 退卡到初始界面
+                }
             }
             
             // ATM 获取 Server 命令校验结果
@@ -124,11 +142,26 @@ void ATM::mainMenu() {
                     case 2: withdraw(); break;   // 取款
                     case 3: transfer(); break;   // 转账
                     case 4: changePassword(); break; // 改密
-                    case 5: exitATM(); break;    // 退出
+                    case 5: // 退出
+                        ui.exitConfirm();
+                        command = ui.getCommand();
+                        if (command == "YES") {
+                            exitATM();
+                        } else {
+                            ui.info("已取消退出操作。退卡主菜单。");
+                        }
+                        break;
                     default: ui.commandError(); break;
                 }
             } else {
                 ui.inputError();
+            }
+            
+            // 检查是否需要退出到初始界面
+            if (shouldExitToInit) {
+                shouldExitToInit = false; // 重置标志位
+                ui.exitATM(); // 显示退出界面
+                return; // 退卡到初始界面
             }
         } catch (...) {
             ui.info("发生未知错误。");
@@ -144,6 +177,13 @@ void ATM::balance() {
     long long dailyLeft = server.getDailyWithdrawAmountLeft();
     // 传递数据给 UI
     ui.showBalance(balance, dailyLeft);
+    
+    // 添加退卡确认功能
+    ui.goBack();
+    string backCommand = ui.getCommand();
+    if (backCommand == "YES") {
+        ui.info("正在退卡主菜单...");
+    }
 }
 
 // 取款
@@ -156,9 +196,18 @@ void ATM::withdraw() {
         ui.withdrawCash(singleLimit, dailyLeft);
         
         command = ui.getCommand();
+        if (command == "0") {
+            // 处理退卡功能
+            ui.goBack();
+            string backCommand = ui.getCommand();
+            if (backCommand == "YES") {
+                return; // 退卡到主菜单
+            } else {
+                continue; // 继续当前功能
+            }
+        }
         server.setWithdrawAmount(command);
         if (server.readCommand(command)) {
-            if (command == "0") break;
             
             // ATM 获取 Server 取款校验结果
             int status = server.checkWithdrawAmount();
@@ -197,7 +246,16 @@ void ATM::transfer() {
     while (true) {
         ui.transferInit();
         command = ui.getCommand();
-        if (command == "0") break;
+        if (command == "0") {
+            // 处理退卡功能
+            ui.goBack();
+            string backCommand = ui.getCommand();
+            if (backCommand == "YES") {
+                return; // 退卡到主菜单
+            } else {
+                continue; // 继续当前功能
+            }
+        }
         
         server.setDestAccount1(command);
         if (!server.readCommand(command)) {
@@ -255,7 +313,16 @@ void ATM::changePassword() {
     while (true) {
         ui.changePSWInit();
         command = ui.getCommand();
-        if (command == "0") break;
+        if (command == "0") {
+            // 处理退卡功能
+            ui.goBack();
+            string backCommand = ui.getCommand();
+            if (backCommand == "YES") {
+                return; // 退卡到主菜单
+            } else {
+                continue; // 继续当前功能
+            }
+        }
         
         server.setNewPassword1(command);
         if (server.readCommand(command)) {
@@ -269,7 +336,7 @@ void ATM::changePassword() {
                     if (server.checkSecondNewPassword()) {
                         ui.pswChangeSucceeded();
                         // 重新加载用户数据以确保密码修改已生效
-                        server.loadUserData();
+                        server.reloadUserData();
                         break;
                     } else {
                         ui.passwordSecondError();
@@ -286,7 +353,12 @@ void ATM::changePassword() {
     }
 }
 
-// 退出
+// 退出到初始菜单
+void ATM::ExitToInitMenu() {
+    exitATM();
+}
+
+// 退出程序
 void ATM::exitATM() {
     server.exitATM();
     ui.exitATM();

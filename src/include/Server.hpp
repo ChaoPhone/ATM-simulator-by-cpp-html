@@ -12,7 +12,9 @@ private:
     std::string destAccount1, destAccount2;
     long long amount;
     int pswErrorTimes;
+    bool shouldReloadData; // 标志位，指示是否需要重新加载数据
 
+public:
     struct UserData {
         std::string name;
         std::string idCard;
@@ -25,8 +27,9 @@ private:
     const long long SINGLE_LIMIT = 2000;
     const long long DAILY_LIMIT = 5000;
     const std::string DATA_PATH = "./data/userinfo.txt";
-    const std::string MODIFIED_DATA_PATH = "./data/userinfo_modified.txt";
+    const std::string MODIFIED_DATA_PATH = "./data/userdata.txt";
 
+    bool loadUserDataFromFile(const std::string& filePath);
     bool loadUserData();
     void saveUserData();
     void saveUserDataAfterPassword();
@@ -65,6 +68,9 @@ public:
     bool resetAllAccounts();
     bool isAccountLocked();  // 检查账户是否被锁定
     void lockAccount();      // 锁定账户
+    bool reloadUserData();   // 重新加载用户数据
+    void setReloadFlag();    // 设置重新加载标志
+    bool checkAndReload();   // 检查并重新加载数据（如果需要）
 };
 
 #endif // SERVER_HPP

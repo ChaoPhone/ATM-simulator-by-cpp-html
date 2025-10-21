@@ -33,6 +33,9 @@ public:
     void passwordLengthLimited(); 
     void inputError(); 
     void exitATM(); 
+    void exitConfirm(); 
+    void goBack(); 
+    void accountLocked(); 
     void info(const string &s);
     void printInitMenu();
     void resetConfirm();
