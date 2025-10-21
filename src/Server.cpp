@@ -41,7 +41,37 @@ bool Server::isNumber(const string& s) {
 
 // 从数据文件中加载当前账号的用户数据
 bool Server::loadUserData() {
+    // 首先尝试加载修改后的数据文件
+    if (loadModifiedUserData()) {
+        return true;
+    }
+    
     ifstream fin(DATA_PATH);
+    if (!fin.is_open()) return false;  // 打开失败则返回 false  
+
+    string idx, acc, name, id, psw, lockedStr;  // idx：序号，acc：账号（第2列）
+    long long bal, daily;
+    bool locked;
+    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily >> lockedStr) { // 读取并跳过序号列  
+        // 比较规范化账号
+        if (normalizeAccountStr(acc) == account) {
+            currentUser.name = name;  // 设置用户名  
+            currentUser.idCard = id;  // 设置身份证号  
+            currentUser.psw = psw;    // 设置密码  
+            currentUser.balance = bal;  // 设置余额  
+            currentUser.dailyLeft = daily;  // 设置当日剩余可取金额  
+            currentUser.isLocked = (lockedStr == "1"); // 设置账户锁定状态
+            fin.close();
+            return true;  // 找到匹配账号  
+        }
+    }
+    fin.close();
+    return false;  // 未找到账号返回 false  
+}
+
+// 加载修改后的用户数据
+bool Server::loadModifiedUserData() {
+    ifstream fin(MODIFIED_DATA_PATH);
     if (!fin.is_open()) return false;  // 打开失败则返回 false  
 
     string idx, acc, name, id, psw, lockedStr;  // idx：序号，acc：账号（第2列）
@@ -73,19 +103,87 @@ void Server::saveUserData() {
     string idx, acc, name, id, psw, lockedStr;  // idx：序号
     long long bal, daily;
     bool locked;
+    bool accountFound = false;
     while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily >> lockedStr) { // 读取并跳过序号列  
         if (normalizeAccountStr(acc) == account) {
             fout << idx << " " << acc << " " << currentUser.name << " " << currentUser.idCard 
                  << " " << currentUser.psw << " " << currentUser.balance 
                  << " " << currentUser.dailyLeft << " " << (currentUser.isLocked ? "1" : "0") << endl;  // 写当前账号（保留序号）  
+            accountFound = true;
         } else {
             fout << idx << " " << acc << " " << name << " " << id << " " << psw << " " << bal << " " << daily << " " << lockedStr << endl;  // 保留其他账号  
         }
     }
     fin.close();
     fout.close();
-    remove(DATA_PATH.c_str());  // 删除原文件  
-    rename((DATA_PATH + ".tmp").c_str(), DATA_PATH.c_str());  // 替换数据文件  
+    
+    if (accountFound) {
+        remove(DATA_PATH.c_str());  // 删除原文件  
+        rename((DATA_PATH + ".tmp").c_str(), DATA_PATH.c_str());  // 替换数据文件  
+    } else {
+        remove((DATA_PATH + ".tmp").c_str());  // 删除临时文件
+    }
+}
+
+// 保存修改后的用户数据到单独的文件
+void Server::saveModifiedUserData() {
+    // 创建或打开修改数据文件进行追加
+    fstream modifiedFile(MODIFIED_DATA_PATH, ios::in | ios::out | ios::app);
+    if (!modifiedFile.is_open()) {
+        // 如果文件不存在，创建它
+        modifiedFile.open(MODIFIED_DATA_PATH, ios::out);
+        if (!modifiedFile.is_open()) return;
+    }
+    modifiedFile.close();
+    
+    // 读取现有修改文件，更新或添加当前账户信息
+    ifstream fin(MODIFIED_DATA_PATH);
+    ofstream fout(MODIFIED_DATA_PATH + ".tmp");
+    if (!fin.is_open() || !fout.is_open()) return;
+    
+    string idx, acc, name, id, psw, lockedStr;
+    long long bal, daily;
+    bool accountFound = false;
+    
+    // 复制所有其他账户，更新当前账户
+    while (fin >> idx >> acc >> name >> id >> psw >> bal >> daily >> lockedStr) {
+        if (normalizeAccountStr(acc) == account) {
+            // 更新当前账户信息
+            fout << idx << " " << acc << " " << currentUser.name << " " << currentUser.idCard 
+                 << " " << currentUser.psw << " " << currentUser.balance 
+                 << " " << currentUser.dailyLeft << " " << (currentUser.isLocked ? "1" : "0") << endl;
+            accountFound = true;
+        } else {
+            // 保留其他账户信息
+            fout << idx << " " << acc << " " << name << " " << id << " " << psw << " " << bal << " " << daily << " " << lockedStr << endl;
+        }
+    }
+    
+    // 如果当前账户不在修改文件中，则添加它
+    if (!accountFound) {
+        // 需要获取原始索引信息
+        ifstream originalFile(DATA_PATH);
+        if (originalFile.is_open()) {
+            string origIdx, origAcc, origName, origId, origPsw, origLockedStr;
+            long long origBal, origDaily;
+            while (originalFile >> origIdx >> origAcc >> origName >> origId >> origPsw >> origBal >> origDaily >> origLockedStr) {
+                if (normalizeAccountStr(origAcc) == account) {
+                    fout << origIdx << " " << origAcc << " " << currentUser.name << " " << currentUser.idCard 
+                         << " " << currentUser.psw << " " << currentUser.balance 
+                         << " " << currentUser.dailyLeft << " " << (currentUser.isLocked ? "1" : "0") << endl;
+                    break;
+                }
+            }
+            originalFile.close();
+        }
+    }
+    
+    fin.close();
+    fout.close();
+    
+    // 替换修改文件
+    remove(MODIFIED_DATA_PATH.c_str());
+    rename((MODIFIED_DATA_PATH + ".tmp").c_str(), MODIFIED_DATA_PATH.c_str());
 }
 
 // 检查账号格式并加载用户数据（规范化后要求19位数字）
@@ -198,16 +296,13 @@ bool Server::checkTransferAccount() {
     ifstream fin(DATA_PATH);
     if (!fin.is_open()) return false;  // 打开失败返回 false  
 
-    string idx, acc, lockedStr;
+    string idx, acc, name, id, psw, lockedStr;
     long long dummy1, dummy2;
-    while (fin >> idx >> acc >> lockedStr >> lockedStr >> lockedStr >> dummy1 >> dummy2 >> lockedStr) { // 读取序号与账号  
+    while (fin >> idx >> acc >> name >> id >> psw >> dummy1 >> dummy2 >> lockedStr) {
         if (normalizeAccountStr(acc) == normalizeAccountStr(destAccount1)) {
             fin.close();
             return true;  // 找到目标账号  
         }
-        // 跳过该行其他字段
-        string dummy;
-        for (int i = 0; i < 4; i++) fin >> dummy;  // 跳过剩余字段  
     }
     fin.close();
     return false;  // 未找到目标账号  
@@ -215,7 +310,11 @@ bool Server::checkTransferAccount() {
 
 // 确认两次输入的目标账号是否一致
 bool Server::confirmSecondAccount() {
-    return destAccount1 == destAccount2;  // 直接比较原始输入字符串（用户确认）  
+    // 检查目标账户是否是当前账户
+    if (normalizeAccountStr(destAccount1) == account) {
+        return false; // 不能向自己转账
+    }
+    return normalizeAccountStr(destAccount1) == normalizeAccountStr(destAccount2);  // 比较规范化后的账号
 }
 
 // 设置转账金额（解析并保存）
@@ -258,8 +357,12 @@ bool Server::checkNewPassword() {
 // 校验第二次输入是否与第一次一致并保存
 bool Server::checkSecondNewPassword() {
     if (newPsw1 == newPsw2) {
+        // 检查新密码是否与旧密码相同
+        if (newPsw1 == currentUser.psw) {
+            return false; // 新密码不能与旧密码相同
+        }
         currentUser.psw = newPsw1;  // 更新密码  
-        saveUserData();  // 保存数据  
+        saveModifiedUserData();  // 保存到修改文件中
         return true;
     }
     return false;  // 不一致则返回 false  

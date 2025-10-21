@@ -202,13 +202,13 @@ void ATM::transfer() {
         server.setDestAccount1(command);
         if (!server.readCommand(command)) {
             ui.inputError();
-            return;
+            continue; // 改为continue而不是return，允许用户重新输入
         }
         
         // ATM 获取 Server 转账账号存在性结果
         if (!server.checkTransferAccount()) {
             ui.transferAccountError();
-            return;
+            continue; // 改为continue而不是return，允许用户重新输入
         }
         
         ui.transferConfirm();
@@ -216,13 +216,13 @@ void ATM::transfer() {
         server.setDestAccount2(command);
         if (!server.readCommand(command)) {
             ui.inputError();
-            return;
+            continue; // 改为continue而不是return，允许用户重新输入
         }
         
         // ATM 获取 Server 账号确认结果
         if (!server.confirmSecondAccount()) {
             ui.transferAccountError();
-            return;
+            continue; // 改为continue而不是return，允许用户重新输入
         }
         
         // ATM 获取 Server 当前余额，传递给 UI
@@ -233,7 +233,7 @@ void ATM::transfer() {
         server.setTransferAmount(command);
         if (!server.readCommand(command)) {
             ui.inputError();
-            return;
+            continue; // 改为continue而不是return，允许用户重新输入
         }
         
         // ATM 获取 Server 转账结果
@@ -268,6 +268,8 @@ void ATM::changePassword() {
                     // ATM 获取 Server 密码确认结果
                     if (server.checkSecondNewPassword()) {
                         ui.pswChangeSucceeded();
+                        // 重新加载用户数据以确保密码修改已生效
+                        server.loadUserData();
                         break;
                     } else {
                         ui.passwordSecondError();

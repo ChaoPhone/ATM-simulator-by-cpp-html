@@ -25,11 +25,14 @@ private:
     const long long SINGLE_LIMIT = 2000;
     const long long DAILY_LIMIT = 5000;
     const std::string DATA_PATH = "./data/userinfo.txt";
+    const std::string MODIFIED_DATA_PATH = "./data/userinfo_modified.txt";
 
     bool loadUserData();
     void saveUserData();
     void saveUserDataAfterPassword();
     bool isNumber(const std::string& s);
+    bool loadModifiedUserData();
+    void saveModifiedUserData();
 
 public:
     Server();
