@@ -3,6 +3,7 @@
 
 #include <string>
 #include <fstream>
+#include <iostream>
 
 class Server {
 private:
@@ -14,6 +15,14 @@ private:
     int pswErrorTimes;
     bool shouldReloadData; // 标志位，指示是否需要重新加载数据
 
+    // 私有辅助函数
+    bool loadUserDataFromFile(const std::string& filePath);
+    bool loadModifiedUserData();
+    void saveModifiedUserData();
+    
+    // UI集成函数
+    static void clearScreen();
+    
 public:
     struct UserData {
         std::string name;
@@ -29,13 +38,22 @@ public:
     const std::string DATA_PATH = "./data/userinfo.txt";
     const std::string MODIFIED_DATA_PATH = "./data/userdata.txt";
 
-    bool loadUserDataFromFile(const std::string& filePath);
+    // UI集成函数
+    void appInit(); 
+    void printMainMenu(); 
+    void exitATM(); 
+    void info(const std::string &s);
+    void printInitMenu();
+    void inputAccount();  // 添加账户输入函数
+    void inputPassword(); // 添加密码输入函数
+    
+    // 命令行输入处理
+    std::string getCommand();
+    
+    // 数据处理函数
     bool loadUserData();
     void saveUserData();
-    void saveUserDataAfterPassword();
     bool isNumber(const std::string& s);
-    bool loadModifiedUserData();
-    void saveModifiedUserData();
 
 public:
     Server();
@@ -44,7 +62,7 @@ public:
     void setPassword(const std::string& psw);
     bool checkPassword();
     int getPasswordTimesLeft();
-    int checkMainMenuCommand();
+    int checkMainMenuCommand(const std::string &cmd);
     long long getBalance();
     void setWithdrawAmount(const std::string& amt);
     int checkWithdrawAmount();
@@ -63,14 +81,11 @@ public:
     bool readCommand(const std::string& cmd);
     void exitATM();
     bool isAccountFormatValidInput(const std::string &s);
-    int checkMainMenuCommand(const std::string &cmd);
     std::string getCurrentUserName();
     bool resetAllAccounts();
     bool isAccountLocked();  // 检查账户是否被锁定
     void lockAccount();      // 锁定账户
     bool reloadUserData();   // 重新加载用户数据
-    void setReloadFlag();    // 设置重新加载标志
-    bool checkAndReload();   // 检查并重新加载数据（如果需要）
 };
 
 #endif // SERVER_HPP

@@ -200,7 +200,7 @@
                 <button onclick="inputNumber('8')">8</button>
                 <button onclick="inputNumber('9')">9</button>
                 <button onclick="inputNumber('0')">0</button>
-                <button onclick="clearInput()">一键清空</button>
+                <button onclick="clearInput()">清空</button>
                 <button onclick="backspace()">←</button>
             </div>
             
@@ -386,7 +386,7 @@
                       主菜单
 --------------------------------------
                     请选择您需要的服务:
-注意：转账结束后、修改密码结束后需要重新登录！
+
 `;
                     mainMenuButtons.style.display = 'grid';
                     break;
@@ -493,7 +493,7 @@
                         if (window.exitFromState === 'main') {
                             // 从初始界面退出，终止程序
                             screenContent.innerHTML = `                    感谢您的使用
-                      银行卡已退出💳
+                      🏦欢迎您下次再来🏦
 --------------------------------------
                 正在退出...`;
                             setTimeout(() => {
@@ -502,7 +502,9 @@
                         } else {
                             // 从其他界面退出，返回初始界面
                             screenContent.innerHTML = `                    感谢您的使用
-                      账户已退出
+                      💳银行卡已退出
+
+
 --------------------------------------
                 正在退出...`;
                             setTimeout(() => {

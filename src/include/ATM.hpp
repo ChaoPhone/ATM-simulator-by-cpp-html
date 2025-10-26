@@ -2,7 +2,6 @@
 #define ATM_HPP
 #include <string>
 #include "Server.hpp"
-#include "UI.hpp"
 
 // ATM核心类：整合Server和UI，控制程序流程
 class ATM {
@@ -11,7 +10,6 @@ public:
     
 private:
     Server server;
-    UI ui;
     std::string command; // 存储当前用户输入的命令
     bool shouldExitToInit; // 标志位，指示是否应该退出到初始界面
 

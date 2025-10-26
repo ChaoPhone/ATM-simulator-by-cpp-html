@@ -20,6 +20,93 @@ static std::string normalizeAccountStr(const std::string &s) {
     return out;
 }
 
+// 清屏函数
+void Server::clearScreen() {
+    cout << "\033[2J\033[H";
+}
+
+// UI集成函数：初始界面
+void Server::appInit() {
+    clearScreen();
+    cout << "                    欢迎使用简易ATM\n";
+    cout << "                        版本号: v1.5.0\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "                    请选择您需要的服务:\n";
+    cout << "                    1. 插入银行卡(登录)\n";
+    cout << "                    2. 重置所有账户\n";
+    cout << "                    3. 回到初始界面\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "                输入选项数字并按回车键\n";
+}
+
+// UI集成函数：初始菜单
+void Server::printInitMenu() {
+    cout << "请输入选项 (1-3): ";
+}
+
+// UI集成函数：主菜单
+void Server::printMainMenu() {
+    clearScreen();
+    cout << "                      主菜单\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "                    1. 查询余额\n";
+    cout << "                    2. 取款\n";
+    cout << "                    3. 转账\n";
+    cout << "                    4. 修改密码\n";
+    cout << "                    5. 回到初始界面\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "请输入选项 (1-5): ";
+}
+
+// UI集成函数：退出界面
+void Server::exitATM() {
+    clearScreen();
+    cout << "                    感谢您的使用\n";
+    cout << "                      账户已退出\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "程序即将退出...\n";
+    cout << "按回车键继续...";
+    cin.get();
+}
+
+// UI集成函数：通用信息显示
+void Server::info(const std::string &s) {
+    cout << "------------------------------------------------------------\n";
+    cout << s << "\n";
+    cout << "------------------------------------------------------------\n";
+}
+
+// UI集成函数：账户输入
+void Server::inputAccount() {
+    clearScreen();
+    cout << "                      账户登录\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "规则: 账户必须为19位数字(可包含空格或短横线)\n";
+    cout << "请输入您的账户号码(输入0退卡主菜单):\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "账户: ";
+}
+
+// UI集成函数：密码输入
+void Server::inputPassword() {
+    clearScreen();
+    cout << "                      密码输入\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "规则: 密码必须为6位数字\n";
+    cout << "请输入您的账户密码(输入0退卡账户输入):\n";
+    cout << "------------------------------------------------------------\n";
+    cout << "密码: ";
+}
+
+// UI集成函数：获取用户输入
+string Server::getCommand() {
+    string line;
+    getline(cin, line);
+    // 移除输入中的空格和短横线
+    line.erase(remove_if(line.begin(), line.end(), [](char c) { return c == ' ' || c == '-'; }), line.end());
+    return line;
+}
+
 // 构造函数：初始化密码错误次数
 Server::Server() {
     pswErrorTimes = 3; // 初始3次密码尝试机会  
@@ -182,11 +269,6 @@ bool Server::checkAccount() {
     if (account.length() != 19 || !isNumber(account)) return false;
     // 确保密码验证在加载用户数据后立即执行
     return loadUserData();  // 加载用户数据并退卡结果  
-}
-
-// 在每次密码验证后立即保存数据
-void Server::saveUserDataAfterPassword() {
-    saveUserData();
 }
 
 // 设置输入密码
@@ -455,18 +537,4 @@ void Server::lockAccount() {
 // 重新加载用户数据
 bool Server::reloadUserData() {
     return loadUserData();
-}
-
-// 设置重新加载标志
-void Server::setReloadFlag() {
-    shouldReloadData = true;
-}
-
-// 检查并重新加载数据（如果需要）
-bool Server::checkAndReload() {
-    if (shouldReloadData) {
-        shouldReloadData = false;
-        return reloadUserData();
-    }
-    return true;
 }
